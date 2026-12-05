@@ -1,0 +1,1831 @@
+{
+ "ver": "2026-12-05",
+ "repo": "shigihara0426yokohama/baysidetown",
+ "note": "この表はツール(tools/make_repo.mjs)が作ります。名前・説明・値段・レア度・数は CMS（BsItems）で上書きできます",
+ "wear": [
+  {
+   "st": {
+    "def": 3,
+    "cha": 1,
+    "spd": 0,
+    "noise": 1,
+    "res": 0
+   },
+   "id": "wb_001",
+   "key": "casual_skirt",
+   "name": "Tシャツ＋スカート",
+   "cat": "basic",
+   "file": "wear/basic/wb_001_casual_skirt.glb",
+   "size": 989720,
+   "v": "7bd6b20b44",
+   "parts": [
+    "top",
+    "bottom",
+    "shoes"
+   ],
+   "hide": "",
+   "r": "N",
+   "stock": 0,
+   "price": 0,
+   "free": true
+  },
+  {
+   "st": {
+    "def": 4,
+    "cha": 1,
+    "spd": 0,
+    "noise": 1,
+    "res": 0
+   },
+   "id": "wb_002",
+   "key": "casual_pants",
+   "name": "Tシャツ＋パンツ",
+   "cat": "basic",
+   "file": "wear/basic/wb_002_casual_pants.glb",
+   "size": 1332800,
+   "v": "8c42a8d4f7",
+   "parts": [
+    "top",
+    "bottom",
+    "shoes"
+   ],
+   "hide": "",
+   "r": "R",
+   "stock": 6,
+   "price": 100000
+  },
+  {
+   "st": {
+    "def": 4,
+    "cha": 1,
+    "spd": 0,
+    "noise": 1,
+    "res": 0
+   },
+   "id": "wb_003",
+   "key": "casual_outer",
+   "name": "アウター＋パンツ",
+   "cat": "basic",
+   "file": "wear/basic/wb_003_casual_outer.glb",
+   "size": 2253748,
+   "v": "caa8de5537",
+   "parts": [
+    "top",
+    "bottom",
+    "outer",
+    "shoes"
+   ],
+   "hide": "",
+   "r": "R",
+   "stock": 5,
+   "price": 150000
+  },
+  {
+   "st": {
+    "def": 7,
+    "cha": 3,
+    "spd": 0,
+    "noise": 1,
+    "res": 0
+   },
+   "id": "wu_001",
+   "key": "nurse",
+   "name": "ナース",
+   "cat": "uniform",
+   "file": "wear/uniform/wu_001_nurse.glb",
+   "size": 893880,
+   "v": "886755e269",
+   "parts": [
+    "top",
+    "bottom",
+    "hat",
+    "shoes"
+   ],
+   "hide": "",
+   "r": "SR",
+   "stock": 3,
+   "price": 200000
+  },
+  {
+   "st": {
+    "def": 7,
+    "cha": 3,
+    "spd": 0,
+    "noise": 1,
+    "res": 0
+   },
+   "id": "wu_002",
+   "key": "police_skirt",
+   "name": "警官（スカート）",
+   "cat": "uniform",
+   "file": "wear/uniform/wu_002_police_skirt.glb",
+   "size": 1150136,
+   "v": "3f57ec1394",
+   "parts": [
+    "top",
+    "bottom",
+    "hat",
+    "shoes"
+   ],
+   "hide": "",
+   "r": "SR",
+   "stock": 3,
+   "price": 200000
+  },
+  {
+   "st": {
+    "def": 7,
+    "cha": 3,
+    "spd": 0,
+    "noise": 1,
+    "res": 0
+   },
+   "id": "wu_003",
+   "key": "police_pants",
+   "name": "警官（パンツ）",
+   "cat": "uniform",
+   "file": "wear/uniform/wu_003_police_pants.glb",
+   "size": 1507028,
+   "v": "52f5ea24af",
+   "parts": [
+    "top",
+    "bottom",
+    "hat",
+    "shoes"
+   ],
+   "hide": "",
+   "r": "SR",
+   "stock": 3,
+   "price": 200000
+  },
+  {
+   "st": {
+    "def": 7,
+    "cha": 3,
+    "spd": 0,
+    "noise": 1,
+    "res": 0
+   },
+   "id": "wu_004",
+   "key": "china",
+   "name": "チャイナドレス",
+   "cat": "uniform",
+   "file": "wear/uniform/wu_004_china.glb",
+   "size": 1096552,
+   "v": "49f95ce6a7",
+   "parts": [
+    "top",
+    "bottom",
+    "shoes"
+   ],
+   "hide": "",
+   "r": "SR",
+   "stock": 3,
+   "price": 250000
+  },
+  {
+   "st": {
+    "def": 6,
+    "cha": 5,
+    "spd": 0,
+    "noise": 1,
+    "res": 0
+   },
+   "id": "wc_001",
+   "key": "maid",
+   "name": "メイド",
+   "cat": "cos",
+   "file": "wear/cos/wc_001_maid.glb",
+   "size": 765240,
+   "v": "d04e381795",
+   "parts": [
+    "top",
+    "bottom",
+    "outer",
+    "shoes",
+    "hat"
+   ],
+   "hide": "",
+   "r": "SR",
+   "stock": 3,
+   "price": 200000
+  },
+  {
+   "st": {
+    "def": 6,
+    "cha": 5,
+    "spd": 0,
+    "noise": 1,
+    "res": 0
+   },
+   "id": "wc_002",
+   "key": "sailor",
+   "name": "セーラー服",
+   "cat": "cos",
+   "file": "wear/cos/wc_002_sailor.glb",
+   "size": 674632,
+   "v": "8882fcd839",
+   "parts": [
+    "top",
+    "bottom",
+    "shoes"
+   ],
+   "hide": "",
+   "r": "SR",
+   "stock": 3,
+   "price": 200000
+  },
+  {
+   "st": {
+    "def": 6,
+    "cha": 5,
+    "spd": 0,
+    "noise": 1,
+    "res": 0
+   },
+   "id": "wc_003",
+   "key": "blazer",
+   "name": "ブレザー制服",
+   "cat": "cos",
+   "file": "wear/cos/wc_003_blazer.glb",
+   "size": 1012168,
+   "v": "c2c8d6c367",
+   "parts": [
+    "top",
+    "bottom",
+    "outer",
+    "shoes"
+   ],
+   "hide": "",
+   "r": "SR",
+   "stock": 3,
+   "price": 200000
+  },
+  {
+   "st": {
+    "def": 6,
+    "cha": 5,
+    "spd": 0,
+    "noise": 1,
+    "res": 0
+   },
+   "id": "wc_004",
+   "key": "miko",
+   "name": "巫女",
+   "cat": "cos",
+   "file": "wear/cos/wc_004_miko.glb",
+   "size": 682536,
+   "v": "9ae07d57a7",
+   "parts": [
+    "top",
+    "bottom",
+    "shoes",
+    "hat"
+   ],
+   "hide": "",
+   "r": "SR",
+   "stock": 3,
+   "price": 200000
+  },
+  {
+   "st": {
+    "def": 7,
+    "cha": 7,
+    "spd": 0,
+    "noise": 1,
+    "res": 0
+   },
+   "id": "wc_005",
+   "key": "witch",
+   "name": "魔女",
+   "cat": "cos",
+   "file": "wear/cos/wc_005_witch.glb",
+   "size": 594360,
+   "v": "65d564d00e",
+   "parts": [
+    "top",
+    "bottom",
+    "outer",
+    "shoes",
+    "hat"
+   ],
+   "hide": "",
+   "r": "SSR",
+   "stock": 2,
+   "price": 300000
+  },
+  {
+   "st": {
+    "def": 7,
+    "cha": 7,
+    "spd": 0,
+    "noise": 1,
+    "res": 0
+   },
+   "id": "wc_006",
+   "key": "magical",
+   "name": "魔法少女",
+   "cat": "cos",
+   "file": "wear/cos/wc_006_magical.glb",
+   "size": 831512,
+   "v": "eb83565f5c",
+   "parts": [
+    "top",
+    "bottom",
+    "shoes",
+    "hat"
+   ],
+   "hide": "",
+   "r": "SSR",
+   "stock": 2,
+   "price": 300000
+  },
+  {
+   "st": {
+    "def": 6,
+    "cha": 5,
+    "spd": 0,
+    "noise": 1,
+    "res": 0
+   },
+   "id": "wc_007",
+   "key": "santa",
+   "name": "サンタ",
+   "cat": "cos",
+   "file": "wear/cos/wc_007_santa.glb",
+   "size": 696784,
+   "v": "c80c115f63",
+   "parts": [
+    "top",
+    "bottom",
+    "outer",
+    "shoes",
+    "hat"
+   ],
+   "hide": "",
+   "r": "SR",
+   "stock": 3,
+   "price": 200000
+  },
+  {
+   "st": {
+    "def": 6,
+    "cha": 5,
+    "spd": 0,
+    "noise": 1,
+    "res": 0
+   },
+   "id": "wc_008",
+   "key": "cheer",
+   "name": "チアリーダー",
+   "cat": "cos",
+   "file": "wear/cos/wc_008_cheer.glb",
+   "size": 519816,
+   "v": "ce9c402090",
+   "parts": [
+    "top",
+    "bottom",
+    "shoes"
+   ],
+   "hide": "",
+   "r": "SR",
+   "stock": 3,
+   "price": 200000
+  },
+  {
+   "st": {
+    "def": 7,
+    "cha": 7,
+    "spd": 0,
+    "noise": 1,
+    "res": 0
+   },
+   "id": "wc_009",
+   "key": "idol",
+   "name": "アイドル",
+   "cat": "cos",
+   "file": "wear/cos/wc_009_idol.glb",
+   "size": 1044472,
+   "v": "c6bd7514a7",
+   "parts": [
+    "top",
+    "bottom",
+    "outer",
+    "shoes",
+    "hat"
+   ],
+   "hide": "",
+   "r": "SSR",
+   "stock": 2,
+   "price": 300000
+  },
+  {
+   "st": {
+    "def": 6,
+    "cha": 5,
+    "spd": 0,
+    "noise": 1,
+    "res": 0
+   },
+   "id": "wc_010",
+   "key": "kunoichi",
+   "name": "くノ一",
+   "cat": "cos",
+   "file": "wear/cos/wc_010_kunoichi.glb",
+   "size": 540632,
+   "v": "3f55fda768",
+   "parts": [
+    "top",
+    "bottom",
+    "shoes"
+   ],
+   "hide": "",
+   "r": "SR",
+   "stock": 3,
+   "price": 200000
+  },
+  {
+   "st": {
+    "def": 7,
+    "cha": 7,
+    "spd": 0,
+    "noise": 1,
+    "res": 0
+   },
+   "id": "wc_011",
+   "key": "angel",
+   "name": "天使",
+   "cat": "cos",
+   "file": "wear/cos/wc_011_angel.glb",
+   "size": 611748,
+   "v": "bd761b898a",
+   "parts": [
+    "top",
+    "bottom",
+    "outer",
+    "shoes",
+    "hat"
+   ],
+   "hide": "",
+   "r": "SSR",
+   "stock": 2,
+   "price": 300000
+  },
+  {
+   "st": {
+    "def": 7,
+    "cha": 7,
+    "spd": 0,
+    "noise": 1,
+    "res": 0
+   },
+   "id": "wc_012",
+   "key": "devil",
+   "name": "小悪魔",
+   "cat": "cos",
+   "file": "wear/cos/wc_012_devil.glb",
+   "size": 556268,
+   "v": "6abe9dcdbb",
+   "parts": [
+    "top",
+    "bottom",
+    "outer",
+    "shoes",
+    "hat"
+   ],
+   "hide": "",
+   "r": "SSR",
+   "stock": 2,
+   "price": 300000
+  },
+  {
+   "st": {
+    "def": 6,
+    "cha": 5,
+    "spd": 0,
+    "noise": 1,
+    "res": 0
+   },
+   "id": "wc_013",
+   "key": "catgirl",
+   "name": "ネコみみ",
+   "cat": "cos",
+   "file": "wear/cos/wc_013_catgirl.glb",
+   "size": 750840,
+   "v": "2581275a0b",
+   "parts": [
+    "top",
+    "bottom",
+    "outer",
+    "shoes",
+    "hat"
+   ],
+   "hide": "",
+   "r": "SR",
+   "stock": 3,
+   "price": 200000
+  },
+  {
+   "st": {
+    "def": 4,
+    "cha": 4,
+    "spd": 0,
+    "noise": 1,
+    "res": 0
+   },
+   "id": "wf_001",
+   "key": "bunnyparka",
+   "name": "うさぎパーカー",
+   "cat": "cute",
+   "file": "wear/cute/wf_001_bunnyparka.glb",
+   "size": 843416,
+   "v": "e66d25b594",
+   "parts": [
+    "top",
+    "bottom",
+    "shoes",
+    "hat"
+   ],
+   "hide": "",
+   "r": "R",
+   "stock": 5,
+   "price": 120000
+  },
+  {
+   "st": {
+    "def": 6,
+    "cha": 5,
+    "spd": 0,
+    "noise": 1,
+    "res": 0
+   },
+   "id": "wc_014",
+   "key": "sister",
+   "name": "シスター",
+   "cat": "cos",
+   "file": "wear/cos/wc_014_sister.glb",
+   "size": 521584,
+   "v": "62e39dacdd",
+   "parts": [
+    "top",
+    "bottom",
+    "shoes",
+    "hat"
+   ],
+   "hide": "",
+   "r": "SR",
+   "stock": 3,
+   "price": 200000
+  },
+  {
+   "st": {
+    "def": 7,
+    "cha": 7,
+    "spd": 0,
+    "noise": 1,
+    "res": 0
+   },
+   "id": "wc_015",
+   "key": "prince",
+   "name": "王子様の軍服",
+   "cat": "cos",
+   "file": "wear/cos/wc_015_prince.glb",
+   "size": 846456,
+   "v": "fff5eb1870",
+   "parts": [
+    "bottom",
+    "outer",
+    "shoes",
+    "hat"
+   ],
+   "hide": "",
+   "r": "SSR",
+   "stock": 2,
+   "price": 300000
+  },
+  {
+   "st": {
+    "def": 6,
+    "cha": 5,
+    "spd": 0,
+    "noise": 1,
+    "res": 0
+   },
+   "id": "wc_016",
+   "key": "pirate",
+   "name": "海賊",
+   "cat": "cos",
+   "file": "wear/cos/wc_016_pirate.glb",
+   "size": 996616,
+   "v": "1dc7f70b87",
+   "parts": [
+    "top",
+    "bottom",
+    "outer",
+    "shoes",
+    "hat"
+   ],
+   "hide": "",
+   "r": "SR",
+   "stock": 3,
+   "price": 200000
+  },
+  {
+   "st": {
+    "def": 6,
+    "cha": 5,
+    "spd": 0,
+    "noise": 1,
+    "res": 0
+   },
+   "id": "wc_017",
+   "key": "patissier",
+   "name": "パティシエ",
+   "cat": "cos",
+   "file": "wear/cos/wc_017_patissier.glb",
+   "size": 655124,
+   "v": "f321acd432",
+   "parts": [
+    "top",
+    "bottom",
+    "outer",
+    "shoes",
+    "hat"
+   ],
+   "hide": "",
+   "r": "SR",
+   "stock": 3,
+   "price": 200000
+  },
+  {
+   "st": {
+    "def": 6,
+    "cha": 5,
+    "spd": 0,
+    "noise": 1,
+    "res": 0
+   },
+   "id": "wc_018",
+   "key": "cabin",
+   "name": "キャビンアテンダント",
+   "cat": "cos",
+   "file": "wear/cos/wc_018_cabin.glb",
+   "size": 916720,
+   "v": "029c7e6662",
+   "parts": [
+    "top",
+    "bottom",
+    "outer",
+    "shoes",
+    "hat"
+   ],
+   "hide": "",
+   "r": "SR",
+   "stock": 3,
+   "price": 200000
+  },
+  {
+   "st": {
+    "def": 6,
+    "cha": 5,
+    "spd": 0,
+    "noise": 1,
+    "res": 0
+   },
+   "id": "wc_019",
+   "key": "gym",
+   "name": "体操服",
+   "cat": "cos",
+   "file": "wear/cos/wc_019_gym.glb",
+   "size": 585236,
+   "v": "295b438a82",
+   "parts": [
+    "top",
+    "bottom",
+    "shoes"
+   ],
+   "hide": "",
+   "r": "SR",
+   "stock": 3,
+   "price": 200000
+  },
+  {
+   "st": {
+    "def": 6,
+    "cha": 5,
+    "spd": 0,
+    "noise": 1,
+    "res": 0
+   },
+   "id": "wc_020",
+   "key": "taisho",
+   "name": "大正ロマン袴",
+   "cat": "cos",
+   "file": "wear/cos/wc_020_taisho.glb",
+   "size": 779232,
+   "v": "b747513554",
+   "parts": [
+    "top",
+    "bottom",
+    "shoes",
+    "hat"
+   ],
+   "hide": "",
+   "r": "SR",
+   "stock": 3,
+   "price": 200000
+  },
+  {
+   "st": {
+    "def": 6,
+    "cha": 5,
+    "spd": 0,
+    "noise": 1,
+    "res": 0
+   },
+   "id": "wc_021",
+   "key": "kungfu",
+   "name": "カンフー服",
+   "cat": "cos",
+   "file": "wear/cos/wc_021_kungfu.glb",
+   "size": 688960,
+   "v": "7d958ff3c9",
+   "parts": [
+    "top",
+    "bottom",
+    "shoes"
+   ],
+   "hide": "",
+   "r": "SR",
+   "stock": 3,
+   "price": 200000
+  },
+  {
+   "st": {
+    "def": 6,
+    "cha": 5,
+    "spd": 0,
+    "noise": 1,
+    "res": 0
+   },
+   "id": "wc_022",
+   "key": "cowgirl",
+   "name": "カウガール",
+   "cat": "cos",
+   "file": "wear/cos/wc_022_cowgirl.glb",
+   "size": 1054872,
+   "v": "717bbfc114",
+   "parts": [
+    "top",
+    "bottom",
+    "outer",
+    "shoes",
+    "hat"
+   ],
+   "hide": "",
+   "r": "SR",
+   "stock": 3,
+   "price": 200000
+  },
+  {
+   "st": {
+    "def": 6,
+    "cha": 5,
+    "spd": 0,
+    "noise": 1,
+    "res": 0
+   },
+   "id": "wc_023",
+   "key": "detective",
+   "name": "名探偵",
+   "cat": "cos",
+   "file": "wear/cos/wc_023_detective.glb",
+   "size": 809596,
+   "v": "0b6312c5d8",
+   "parts": [
+    "top",
+    "bottom",
+    "outer",
+    "shoes",
+    "hat"
+   ],
+   "hide": "",
+   "r": "SR",
+   "stock": 3,
+   "price": 200000
+  },
+  {
+   "st": {
+    "def": 6,
+    "cha": 5,
+    "spd": 0,
+    "noise": 1,
+    "res": 0
+   },
+   "id": "wc_024",
+   "key": "vampire",
+   "name": "吸血鬼",
+   "cat": "cos",
+   "file": "wear/cos/wc_024_vampire.glb",
+   "size": 590504,
+   "v": "a1a2e761fc",
+   "parts": [
+    "top",
+    "bottom",
+    "outer",
+    "shoes"
+   ],
+   "hide": "",
+   "r": "SR",
+   "stock": 3,
+   "price": 200000
+  },
+  {
+   "st": {
+    "def": 6,
+    "cha": 5,
+    "spd": 0,
+    "noise": 1,
+    "res": 0
+   },
+   "id": "wc_025",
+   "key": "pumpkin",
+   "name": "かぼちゃ魔女",
+   "cat": "cos",
+   "file": "wear/cos/wc_025_pumpkin.glb",
+   "size": 667996,
+   "v": "8c75d77e84",
+   "parts": [
+    "top",
+    "bottom",
+    "shoes",
+    "hat"
+   ],
+   "hide": "",
+   "r": "SR",
+   "stock": 3,
+   "price": 200000
+  },
+  {
+   "st": {
+    "def": 6,
+    "cha": 5,
+    "spd": 0,
+    "noise": 1,
+    "res": 0
+   },
+   "id": "wc_026",
+   "key": "elf",
+   "name": "森のエルフ",
+   "cat": "cos",
+   "file": "wear/cos/wc_026_elf.glb",
+   "size": 685268,
+   "v": "23e32fdd83",
+   "parts": [
+    "top",
+    "bottom",
+    "outer",
+    "shoes",
+    "hat"
+   ],
+   "hide": "",
+   "r": "SR",
+   "stock": 3,
+   "price": 200000
+  },
+  {
+   "st": {
+    "def": 7,
+    "cha": 7,
+    "spd": 0,
+    "noise": 1,
+    "res": 0
+   },
+   "id": "wc_027",
+   "key": "snow",
+   "name": "雪のお姫さま",
+   "cat": "cos",
+   "file": "wear/cos/wc_027_snow.glb",
+   "size": 992184,
+   "v": "23d82c66ad",
+   "parts": [
+    "top",
+    "bottom",
+    "outer",
+    "shoes",
+    "hat"
+   ],
+   "hide": "",
+   "r": "SSR",
+   "stock": 2,
+   "price": 300000
+  },
+  {
+   "st": {
+    "def": 6,
+    "cha": 5,
+    "spd": 0,
+    "noise": 1,
+    "res": 0
+   },
+   "id": "wc_028",
+   "key": "chinese_cheer",
+   "name": "キョンシー",
+   "cat": "cos",
+   "file": "wear/cos/wc_028_chinese_cheer.glb",
+   "size": 781532,
+   "v": "c2aceabc03",
+   "parts": [
+    "top",
+    "bottom",
+    "shoes",
+    "hat"
+   ],
+   "hide": "",
+   "r": "SR",
+   "stock": 3,
+   "price": 200000
+  },
+  {
+   "st": {
+    "def": 6,
+    "cha": 5,
+    "spd": 0,
+    "noise": 1,
+    "res": 0
+   },
+   "id": "wc_029",
+   "key": "waitress",
+   "name": "カフェ店員",
+   "cat": "cos",
+   "file": "wear/cos/wc_029_waitress.glb",
+   "size": 1126736,
+   "v": "09cb6e79f2",
+   "parts": [
+    "top",
+    "bottom",
+    "outer",
+    "shoes",
+    "hat"
+   ],
+   "hide": "",
+   "r": "SR",
+   "stock": 3,
+   "price": 200000
+  },
+  {
+   "st": {
+    "def": 4,
+    "cha": 4,
+    "spd": 0,
+    "noise": 1,
+    "res": 0
+   },
+   "id": "wf_002",
+   "key": "flower_op",
+   "name": "花がらワンピース",
+   "cat": "cute",
+   "file": "wear/cute/wf_002_flower_op.glb",
+   "size": 1133372,
+   "v": "346d200913",
+   "parts": [
+    "top",
+    "bottom",
+    "shoes",
+    "hat"
+   ],
+   "hide": "",
+   "r": "R",
+   "stock": 5,
+   "price": 120000
+  },
+  {
+   "st": {
+    "def": 4,
+    "cha": 4,
+    "spd": 0,
+    "noise": 1,
+    "res": 0
+   },
+   "id": "wf_003",
+   "key": "gingham_op",
+   "name": "ギンガムワンピース",
+   "cat": "cute",
+   "file": "wear/cute/wf_003_gingham_op.glb",
+   "size": 1038444,
+   "v": "35baa84944",
+   "parts": [
+    "top",
+    "bottom",
+    "shoes",
+    "hat"
+   ],
+   "hide": "",
+   "r": "R",
+   "stock": 5,
+   "price": 120000
+  },
+  {
+   "st": {
+    "def": 4,
+    "cha": 4,
+    "spd": 0,
+    "noise": 1,
+    "res": 0
+   },
+   "id": "wf_004",
+   "key": "denim_jsk",
+   "name": "デニムジャンスカ",
+   "cat": "cute",
+   "file": "wear/cute/wf_004_denim_jsk.glb",
+   "size": 629268,
+   "v": "40b8b601c0",
+   "parts": [
+    "top",
+    "bottom",
+    "shoes"
+   ],
+   "hide": "",
+   "r": "R",
+   "stock": 5,
+   "price": 120000
+  },
+  {
+   "st": {
+    "def": 4,
+    "cha": 4,
+    "spd": 0,
+    "noise": 1,
+    "res": 0
+   },
+   "id": "wf_005",
+   "key": "parka_shorts",
+   "name": "パーカー＋ショーパン",
+   "cat": "cute",
+   "file": "wear/cute/wf_005_parka_shorts.glb",
+   "size": 736272,
+   "v": "b4cdd08dd8",
+   "parts": [
+    "top",
+    "bottom",
+    "shoes"
+   ],
+   "hide": "",
+   "r": "R",
+   "stock": 5,
+   "price": 120000
+  },
+  {
+   "st": {
+    "def": 4,
+    "cha": 4,
+    "spd": 0,
+    "noise": 1,
+    "res": 0
+   },
+   "id": "wf_006",
+   "key": "cardigan",
+   "name": "カーディガン＋プリーツ",
+   "cat": "cute",
+   "file": "wear/cute/wf_006_cardigan.glb",
+   "size": 1121324,
+   "v": "35c6e74603",
+   "parts": [
+    "top",
+    "bottom",
+    "outer",
+    "shoes"
+   ],
+   "hide": "",
+   "r": "R",
+   "stock": 5,
+   "price": 120000
+  },
+  {
+   "st": {
+    "def": 4,
+    "cha": 4,
+    "spd": 0,
+    "noise": 1,
+    "res": 0
+   },
+   "id": "wf_007",
+   "key": "knit_long",
+   "name": "ニット＋ロングスカート",
+   "cat": "cute",
+   "file": "wear/cute/wf_007_knit_long.glb",
+   "size": 714724,
+   "v": "be54dd297d",
+   "parts": [
+    "top",
+    "bottom",
+    "shoes"
+   ],
+   "hide": "",
+   "r": "R",
+   "stock": 5,
+   "price": 120000
+  },
+  {
+   "st": {
+    "def": 4,
+    "cha": 4,
+    "spd": 0,
+    "noise": 1,
+    "res": 0
+   },
+   "id": "wf_008",
+   "key": "offshoulder",
+   "name": "オフショル＋ミニ",
+   "cat": "cute",
+   "file": "wear/cute/wf_008_offshoulder.glb",
+   "size": 645192,
+   "v": "5add2ba7aa",
+   "parts": [
+    "top",
+    "bottom",
+    "shoes"
+   ],
+   "hide": "",
+   "r": "R",
+   "stock": 5,
+   "price": 120000
+  },
+  {
+   "st": {
+    "def": 4,
+    "cha": 4,
+    "spd": 0,
+    "noise": 1,
+    "res": 0
+   },
+   "id": "wf_009",
+   "key": "overall",
+   "name": "ボーダー＋オーバーオール",
+   "cat": "cute",
+   "file": "wear/cute/wf_009_overall.glb",
+   "size": 777244,
+   "v": "f6945c7e7a",
+   "parts": [
+    "top",
+    "bottom",
+    "shoes"
+   ],
+   "hide": "",
+   "r": "R",
+   "stock": 5,
+   "price": 120000
+  },
+  {
+   "st": {
+    "def": 4,
+    "cha": 4,
+    "spd": 0,
+    "noise": 1,
+    "res": 0
+   },
+   "id": "wf_010",
+   "key": "sweater_shorts",
+   "name": "セーター＋ニーハイ",
+   "cat": "cute",
+   "file": "wear/cute/wf_010_sweater_shorts.glb",
+   "size": 600192,
+   "v": "b805a319bf",
+   "parts": [
+    "top",
+    "bottom",
+    "shoes"
+   ],
+   "hide": "",
+   "r": "R",
+   "stock": 5,
+   "price": 120000
+  },
+  {
+   "st": {
+    "def": 4,
+    "cha": 4,
+    "spd": 0,
+    "noise": 1,
+    "res": 0
+   },
+   "id": "wf_011",
+   "key": "jersey",
+   "name": "ジャージ",
+   "cat": "cute",
+   "file": "wear/cute/wf_011_jersey.glb",
+   "size": 759008,
+   "v": "24bdd55bb8",
+   "parts": [
+    "top",
+    "bottom",
+    "shoes"
+   ],
+   "hide": "",
+   "r": "R",
+   "stock": 5,
+   "price": 120000
+  },
+  {
+   "st": {
+    "def": 5,
+    "cha": 4,
+    "spd": 0,
+    "noise": 1,
+    "res": 0
+   },
+   "id": "wf_012",
+   "key": "lolita",
+   "name": "甘ロリ",
+   "cat": "cute",
+   "file": "wear/cute/wf_012_lolita.glb",
+   "size": 1055008,
+   "v": "ff631b5ffb",
+   "parts": [
+    "top",
+    "bottom",
+    "shoes",
+    "hat"
+   ],
+   "hide": "",
+   "r": "SR",
+   "stock": 3,
+   "price": 180000
+  },
+  {
+   "st": {
+    "def": 5,
+    "cha": 4,
+    "spd": 0,
+    "noise": 1,
+    "res": 0
+   },
+   "id": "wf_013",
+   "key": "gothic",
+   "name": "ゴスロリ",
+   "cat": "cute",
+   "file": "wear/cute/wf_013_gothic.glb",
+   "size": 673236,
+   "v": "6eb56f0343",
+   "parts": [
+    "top",
+    "bottom",
+    "shoes",
+    "hat"
+   ],
+   "hide": "",
+   "r": "SR",
+   "stock": 3,
+   "price": 180000
+  },
+  {
+   "st": {
+    "def": 5,
+    "cha": 4,
+    "spd": 0,
+    "noise": 1,
+    "res": 0
+   },
+   "id": "wf_014",
+   "key": "jirai",
+   "name": "地雷系",
+   "cat": "cute",
+   "file": "wear/cute/wf_014_jirai.glb",
+   "size": 598116,
+   "v": "4e52753547",
+   "parts": [
+    "top",
+    "bottom",
+    "shoes"
+   ],
+   "hide": "",
+   "r": "SR",
+   "stock": 3,
+   "price": 180000
+  },
+  {
+   "st": {
+    "def": 5,
+    "cha": 4,
+    "spd": 0,
+    "noise": 1,
+    "res": 0
+   },
+   "id": "wf_015",
+   "key": "ryousan",
+   "name": "量産型",
+   "cat": "cute",
+   "file": "wear/cute/wf_015_ryousan.glb",
+   "size": 692100,
+   "v": "409ee48280",
+   "parts": [
+    "top",
+    "bottom",
+    "shoes",
+    "hat"
+   ],
+   "hide": "",
+   "r": "SR",
+   "stock": 3,
+   "price": 180000
+  },
+  {
+   "st": {
+    "def": 4,
+    "cha": 4,
+    "spd": 0,
+    "noise": 1,
+    "res": 0
+   },
+   "id": "wf_016",
+   "key": "mori",
+   "name": "森ガール",
+   "cat": "cute",
+   "file": "wear/cute/wf_016_mori.glb",
+   "size": 1073692,
+   "v": "26fcf2c67c",
+   "parts": [
+    "top",
+    "bottom",
+    "outer",
+    "shoes",
+    "hat"
+   ],
+   "hide": "",
+   "r": "R",
+   "stock": 5,
+   "price": 120000
+  },
+  {
+   "st": {
+    "def": 4,
+    "cha": 4,
+    "spd": 0,
+    "noise": 1,
+    "res": 0
+   },
+   "id": "wf_017",
+   "key": "pajama",
+   "name": "パジャマ",
+   "cat": "cute",
+   "file": "wear/cute/wf_017_pajama.glb",
+   "size": 1136728,
+   "v": "97246084ba",
+   "parts": [
+    "top",
+    "bottom",
+    "shoes",
+    "hat"
+   ],
+   "hide": "",
+   "r": "R",
+   "stock": 5,
+   "price": 120000
+  },
+  {
+   "st": {
+    "def": 4,
+    "cha": 4,
+    "spd": 0,
+    "noise": 1,
+    "res": 0
+   },
+   "id": "wf_018",
+   "key": "summer",
+   "name": "キャミ＋ロングスカート",
+   "cat": "cute",
+   "file": "wear/cute/wf_018_summer.glb",
+   "size": 541496,
+   "v": "0bb7ae77e4",
+   "parts": [
+    "top",
+    "bottom",
+    "shoes",
+    "hat"
+   ],
+   "hide": "",
+   "r": "R",
+   "stock": 5,
+   "price": 120000
+  },
+  {
+   "st": {
+    "def": 5,
+    "cha": 4,
+    "spd": 0,
+    "noise": 1,
+    "res": 0
+   },
+   "id": "wf_019",
+   "key": "autumn_coat",
+   "name": "秋のロングコート",
+   "cat": "cute",
+   "file": "wear/cute/wf_019_autumn_coat.glb",
+   "size": 1293864,
+   "v": "d070c58bb2",
+   "parts": [
+    "top",
+    "bottom",
+    "outer",
+    "shoes",
+    "hat"
+   ],
+   "hide": "",
+   "r": "SR",
+   "stock": 3,
+   "price": 180000
+  },
+  {
+   "st": {
+    "def": 4,
+    "cha": 4,
+    "spd": 0,
+    "noise": 1,
+    "res": 0
+   },
+   "id": "wf_020",
+   "key": "duffle",
+   "name": "ダッフルコート",
+   "cat": "cute",
+   "file": "wear/cute/wf_020_duffle.glb",
+   "size": 900760,
+   "v": "6c11866dc9",
+   "parts": [
+    "bottom",
+    "outer",
+    "shoes",
+    "hat"
+   ],
+   "hide": "",
+   "r": "R",
+   "stock": 5,
+   "price": 120000
+  },
+  {
+   "st": {
+    "def": 4,
+    "cha": 4,
+    "spd": 0,
+    "noise": 1,
+    "res": 0
+   },
+   "id": "wf_021",
+   "key": "tennis",
+   "name": "テニスウェア",
+   "cat": "cute",
+   "file": "wear/cute/wf_021_tennis.glb",
+   "size": 616520,
+   "v": "ed43b15849",
+   "parts": [
+    "top",
+    "bottom",
+    "shoes",
+    "hat"
+   ],
+   "hide": "",
+   "r": "R",
+   "stock": 5,
+   "price": 120000
+  },
+  {
+   "st": {
+    "def": 6,
+    "cha": 5,
+    "spd": 0,
+    "noise": 1,
+    "res": 0
+   },
+   "id": "wc_030",
+   "key": "yukata",
+   "name": "浴衣",
+   "cat": "cos",
+   "file": "wear/cos/wc_030_yukata.glb",
+   "size": 1053228,
+   "v": "f421e575a2",
+   "parts": [
+    "top",
+    "bottom",
+    "outer",
+    "shoes"
+   ],
+   "hide": "",
+   "r": "SR",
+   "stock": 3,
+   "price": 200000
+  },
+  {
+   "st": {
+    "def": 7,
+    "cha": 7,
+    "spd": 0,
+    "noise": 1,
+    "res": 0
+   },
+   "id": "wc_031",
+   "key": "furisode",
+   "name": "振袖",
+   "cat": "cos",
+   "file": "wear/cos/wc_031_furisode.glb",
+   "size": 1024184,
+   "v": "eadb710935",
+   "parts": [
+    "top",
+    "bottom",
+    "outer",
+    "shoes"
+   ],
+   "hide": "",
+   "r": "SSR",
+   "stock": 2,
+   "price": 300000
+  },
+  {
+   "st": {
+    "def": 15,
+    "cha": 2,
+    "spd": -1,
+    "noise": 2,
+    "res": 0
+   },
+   "id": "wk_001",
+   "key": "dino",
+   "name": "恐竜パジャマ",
+   "cat": "kigurumi",
+   "file": "wear/kigurumi/wk_001_dino.glb",
+   "size": 859364,
+   "v": "4e24374a1f",
+   "parts": [
+    "suit",
+    "hat"
+   ],
+   "hide": "tail,hairin",
+   "r": "SSR",
+   "stock": 2,
+   "price": 500000
+  },
+  {
+   "st": {
+    "def": 15,
+    "cha": 2,
+    "spd": -1,
+    "noise": 2,
+    "res": 0
+   },
+   "id": "wk_002",
+   "key": "gorilla",
+   "name": "ゴリラ",
+   "cat": "kigurumi",
+   "file": "wear/kigurumi/wk_002_gorilla.glb",
+   "size": 727940,
+   "v": "9b0acf198d",
+   "parts": [
+    "suit",
+    "hat"
+   ],
+   "hide": "tail,hair,face",
+   "r": "SSR",
+   "stock": 2,
+   "price": 500000
+  },
+  {
+   "st": {
+    "def": 30,
+    "cha": 0,
+    "spd": -2,
+    "noise": 3,
+    "res": 5
+   },
+   "id": "wk_003",
+   "key": "armor",
+   "name": "スーパーアーマー",
+   "cat": "kigurumi",
+   "file": "wear/kigurumi/wk_003_armor.glb",
+   "size": 1167228,
+   "v": "5740974ec2",
+   "parts": [
+    "suit"
+   ],
+   "hide": "tail",
+   "r": "UR",
+   "stock": 1,
+   "price": 3000000,
+   "glow": true
+  },
+  {
+   "st": {
+    "def": 15,
+    "cha": 2,
+    "spd": -1,
+    "noise": 2,
+    "res": 0
+   },
+   "id": "wk_004",
+   "key": "saur",
+   "name": "人型恐竜",
+   "cat": "kigurumi",
+   "file": "wear/kigurumi/wk_004_saur.glb",
+   "size": 1008636,
+   "v": "55635500ad",
+   "parts": [
+    "suit",
+    "hat"
+   ],
+   "hide": "tail,hair,face",
+   "r": "SSR",
+   "stock": 2,
+   "price": 500000
+  }
+ ],
+ "weapons": [
+  {
+   "id": "wp_001",
+   "key": "harisen",
+   "name": "ハリセン",
+   "file": "weapons/hand/wp_001_harisen.glb",
+   "size": 44772,
+   "v": "2d604676df",
+   "st": {
+    "atk": 3,
+    "aspd": 1.3,
+    "rng": 0.9,
+    "crit": 5
+   }
+  },
+  {
+   "id": "wp_002",
+   "key": "piko_hammer",
+   "name": "ピコピコハンマー",
+   "file": "weapons/hand/wp_002_piko_hammer.glb",
+   "size": 98984,
+   "v": "95e69b6b40",
+   "st": {
+    "atk": 4,
+    "aspd": 1.2,
+    "rng": 1,
+    "crit": 5
+   }
+  },
+  {
+   "id": "wp_003",
+   "key": "shuriken",
+   "name": "手裏剣",
+   "file": "weapons/hand/wp_003_shuriken.glb",
+   "size": 7044,
+   "v": "3ff9144008",
+   "st": {
+    "atk": 6,
+    "aspd": 1.4,
+    "rng": 12,
+    "crit": 5
+   }
+  },
+  {
+   "id": "wp_004",
+   "key": "kunai",
+   "name": "クナイ",
+   "file": "weapons/hand/wp_004_kunai.glb",
+   "size": 149980,
+   "v": "e7cde08c7f",
+   "st": {
+    "atk": 8,
+    "aspd": 1.5,
+    "rng": 1,
+    "crit": 5
+   }
+  },
+  {
+   "id": "wp_005",
+   "key": "metal_bat",
+   "name": "金属バット",
+   "file": "weapons/hand/wp_005_metal_bat.glb",
+   "size": 109552,
+   "v": "433b1b308a",
+   "st": {
+    "atk": 12,
+    "aspd": 1,
+    "rng": 1.2,
+    "crit": 5
+   }
+  },
+  {
+   "id": "wp_006",
+   "key": "iron_pipe",
+   "name": "鉄パイプ",
+   "file": "weapons/hand/wp_006_iron_pipe.glb",
+   "size": 207304,
+   "v": "9fbfb5b10d",
+   "st": {
+    "atk": 11,
+    "aspd": 1,
+    "rng": 1.2,
+    "crit": 5
+   }
+  },
+  {
+   "id": "wp_007",
+   "key": "nail_bat",
+   "name": "釘バット",
+   "file": "weapons/hand/wp_007_nail_bat.glb",
+   "size": 159340,
+   "v": "a5286bf93c",
+   "st": {
+    "atk": 16,
+    "aspd": 0.9,
+    "rng": 1.2,
+    "crit": 5
+   }
+  },
+  {
+   "id": "wp_008",
+   "key": "handgun",
+   "name": "ハンドガン",
+   "file": "weapons/hand/wp_008_handgun.glb",
+   "size": 25264,
+   "v": "79f55ffafc",
+   "st": {
+    "atk": 14,
+    "aspd": 1.2,
+    "rng": 25,
+    "crit": 5
+   }
+  },
+  {
+   "id": "wp_009",
+   "key": "shotgun",
+   "name": "ショットガン",
+   "file": "weapons/hand/wp_009_shotgun.glb",
+   "size": 65344,
+   "v": "6afdaffcf2",
+   "st": {
+    "atk": 22,
+    "aspd": 0.6,
+    "rng": 10,
+    "crit": 5
+   }
+  },
+  {
+   "id": "wp_010",
+   "key": "katana",
+   "name": "侍の刀",
+   "file": "weapons/hand/wp_010_katana.glb",
+   "size": 634292,
+   "v": "43de7725c5",
+   "st": {
+    "atk": 20,
+    "aspd": 1.1,
+    "rng": 1.3,
+    "crit": 10
+   }
+  },
+  {
+   "id": "wp_011",
+   "key": "katana_red",
+   "name": "紅の刀",
+   "file": "weapons/hand/wp_011_katana_red.glb",
+   "size": 634304,
+   "v": "4972c153b1",
+   "st": {
+    "atk": 26,
+    "aspd": 1.1,
+    "rng": 1.3,
+    "crit": 10
+   }
+  },
+  {
+   "id": "wp_012",
+   "key": "katana_black",
+   "name": "漆黒の刀",
+   "file": "weapons/hand/wp_012_katana_black.glb",
+   "size": 634312,
+   "v": "25a115f301",
+   "st": {
+    "atk": 26,
+    "aspd": 1.1,
+    "rng": 1.3,
+    "crit": 10
+   }
+  },
+  {
+   "id": "wp_013",
+   "key": "beam_saber",
+   "name": "ビームサーベル",
+   "file": "weapons/hand/wp_013_beam_saber.glb",
+   "size": 160772,
+   "v": "0e08afcaf2",
+   "st": {
+    "atk": 32,
+    "aspd": 1.2,
+    "rng": 1.4,
+    "crit": 10
+   }
+  }
+ ],
+ "ascend": {
+  "atlas": "weapons/ascend/ascend_atlas.webp",
+  "list": "weapons/ascend/ascend.json",
+  "count": 167,
+  "v": "7c7f321164"
+ },
+ "abody": "wear/base_body_a.bin",
+ "abodyV": "6a136997d8"
+}
