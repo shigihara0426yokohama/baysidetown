@@ -300,8 +300,8 @@
    "name": "魔女",
    "cat": "cos",
    "file": "wear/cos/wc_005_witch.glb",
-   "size": 594360,
-   "v": "65d564d00e",
+   "size": 608612,
+   "v": "ee376990a1",
    "parts": [
     "top",
     "bottom",
@@ -800,8 +800,8 @@
    "name": "名探偵",
    "cat": "cos",
    "file": "wear/cos/wc_023_detective.glb",
-   "size": 809596,
-   "v": "0b6312c5d8",
+   "size": 833228,
+   "v": "c0a7a228b7",
    "parts": [
     "top",
     "bottom",
@@ -827,8 +827,8 @@
    "name": "吸血鬼",
    "cat": "cos",
    "file": "wear/cos/wc_024_vampire.glb",
-   "size": 590504,
-   "v": "a1a2e761fc",
+   "size": 600956,
+   "v": "f32b79159f",
    "parts": [
     "top",
     "bottom",
@@ -906,8 +906,8 @@
    "name": "雪のお姫さま",
    "cat": "cos",
    "file": "wear/cos/wc_027_snow.glb",
-   "size": 992184,
-   "v": "23d82c66ad",
+   "size": 1006656,
+   "v": "8cd1dc8188",
    "parts": [
     "top",
     "bottom",
