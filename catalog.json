@@ -1,5 +1,5 @@
 {
- "ver": "2026-12-05",
+ "ver": "2026-12-06",
  "repo": "shigihara0426yokohama/baysidetown",
  "note": "この表はツール(tools/make_repo.mjs)が作ります。名前・説明・値段・レア度・数は CMS（BsItems）で上書きできます",
  "wear": [
@@ -1634,6 +1634,614 @@
    "r": "SSR",
    "stock": 2,
    "price": 500000
+  },
+  {
+   "st": {
+    "def": 19,
+    "cha": 5,
+    "spd": -1,
+    "noise": 2,
+    "res": 2
+   },
+   "id": "wy_001",
+   "key": "aka",
+   "name": "朱の赤備え",
+   "cat": "yoroi",
+   "file": "wear/yoroi/wy_001_aka.glb",
+   "size": 2667088,
+   "v": "244cb72718",
+   "parts": [
+    "top",
+    "bottom",
+    "outer",
+    "shoes",
+    "hat"
+   ],
+   "hide": "",
+   "r": "SSR",
+   "stock": 0,
+   "price": 0,
+   "ng": true
+  },
+  {
+   "st": {
+    "def": 19,
+    "cha": 5,
+    "spd": -1,
+    "noise": 2,
+    "res": 2
+   },
+   "id": "wy_002",
+   "key": "kuro",
+   "name": "漆黒の三日月",
+   "cat": "yoroi",
+   "file": "wear/yoroi/wy_002_kuro.glb",
+   "size": 2604916,
+   "v": "5ee0afea12",
+   "parts": [
+    "top",
+    "bottom",
+    "outer",
+    "shoes",
+    "hat"
+   ],
+   "hide": "",
+   "r": "SSR",
+   "stock": 0,
+   "price": 0,
+   "ng": true
+  },
+  {
+   "st": {
+    "def": 19,
+    "cha": 5,
+    "spd": -1,
+    "noise": 2,
+    "res": 2
+   },
+   "id": "wy_003",
+   "key": "sakura",
+   "name": "桜花の姫鎧",
+   "cat": "yoroi",
+   "file": "wear/yoroi/wy_003_sakura.glb",
+   "size": 3050908,
+   "v": "e9ae193686",
+   "parts": [
+    "top",
+    "bottom",
+    "outer",
+    "shoes",
+    "hat"
+   ],
+   "hide": "",
+   "r": "SSR",
+   "stock": 0,
+   "price": 0,
+   "ng": true
+  },
+  {
+   "st": {
+    "def": 19,
+    "cha": 5,
+    "spd": -1,
+    "noise": 2,
+    "res": 2
+   },
+   "id": "wy_004",
+   "key": "shiro",
+   "name": "白銀の日輪",
+   "cat": "yoroi",
+   "file": "wear/yoroi/wy_004_shiro.glb",
+   "size": 3190660,
+   "v": "b80e087798",
+   "parts": [
+    "top",
+    "bottom",
+    "outer",
+    "shoes",
+    "hat"
+   ],
+   "hide": "",
+   "r": "SSR",
+   "stock": 0,
+   "price": 0,
+   "ng": true
+  },
+  {
+   "st": {
+    "def": 19,
+    "cha": 5,
+    "spd": -1,
+    "noise": 2,
+    "res": 2
+   },
+   "id": "wy_005",
+   "key": "kon",
+   "name": "紺碧の鬼角",
+   "cat": "yoroi",
+   "file": "wear/yoroi/wy_005_kon.glb",
+   "size": 2775056,
+   "v": "78a16d9af2",
+   "parts": [
+    "top",
+    "bottom",
+    "outer",
+    "shoes",
+    "hat"
+   ],
+   "hide": "",
+   "r": "SSR",
+   "stock": 0,
+   "price": 0,
+   "ng": true
+  },
+  {
+   "st": {
+    "def": 19,
+    "cha": 5,
+    "spd": -1,
+    "noise": 2,
+    "res": 2
+   },
+   "id": "wy_006",
+   "key": "kin",
+   "name": "黄金の大将",
+   "cat": "yoroi",
+   "file": "wear/yoroi/wy_006_kin.glb",
+   "size": 2893564,
+   "v": "5db0b9b26c",
+   "parts": [
+    "top",
+    "bottom",
+    "outer",
+    "shoes",
+    "hat"
+   ],
+   "hide": "",
+   "r": "SSR",
+   "stock": 0,
+   "price": 0,
+   "ng": true
+  },
+  {
+   "st": {
+    "def": 19,
+    "cha": 5,
+    "spd": -1,
+    "noise": 2,
+    "res": 2
+   },
+   "id": "wy_007",
+   "key": "murasaki",
+   "name": "紫紺の月影",
+   "cat": "yoroi",
+   "file": "wear/yoroi/wy_007_murasaki.glb",
+   "size": 2943444,
+   "v": "2ac10faad6",
+   "parts": [
+    "top",
+    "bottom",
+    "outer",
+    "shoes",
+    "hat"
+   ],
+   "hide": "",
+   "r": "SSR",
+   "stock": 0,
+   "price": 0,
+   "ng": true
+  },
+  {
+   "st": {
+    "def": 19,
+    "cha": 5,
+    "spd": -1,
+    "noise": 2,
+    "res": 2
+   },
+   "id": "wy_008",
+   "key": "midori",
+   "name": "翡翠の大鍬形",
+   "cat": "yoroi",
+   "file": "wear/yoroi/wy_008_midori.glb",
+   "size": 2813172,
+   "v": "947b1678ec",
+   "parts": [
+    "top",
+    "bottom",
+    "outer",
+    "shoes",
+    "hat"
+   ],
+   "hide": "",
+   "r": "SSR",
+   "stock": 0,
+   "price": 0,
+   "ng": true
+  },
+  {
+   "st": {
+    "def": 19,
+    "cha": 5,
+    "spd": -1,
+    "noise": 2,
+    "res": 2
+   },
+   "id": "wy_009",
+   "key": "hiiro",
+   "name": "緋と黒の焔",
+   "cat": "yoroi",
+   "file": "wear/yoroi/wy_009_hiiro.glb",
+   "size": 2724664,
+   "v": "7af691d069",
+   "parts": [
+    "top",
+    "bottom",
+    "outer",
+    "shoes",
+    "hat"
+   ],
+   "hide": "",
+   "r": "SSR",
+   "stock": 0,
+   "price": 0,
+   "ng": true
+  },
+  {
+   "st": {
+    "def": 19,
+    "cha": 5,
+    "spd": -1,
+    "noise": 2,
+    "res": 2
+   },
+   "id": "wy_010",
+   "key": "gin",
+   "name": "銀鏡の星兜",
+   "cat": "yoroi",
+   "file": "wear/yoroi/wy_010_gin.glb",
+   "size": 2821980,
+   "v": "8f625718e4",
+   "parts": [
+    "top",
+    "bottom",
+    "outer",
+    "shoes",
+    "hat"
+   ],
+   "hide": "",
+   "r": "SSR",
+   "stock": 0,
+   "price": 0,
+   "ng": true
+  },
+  {
+   "st": {
+    "def": 24,
+    "cha": 7,
+    "spd": 0,
+    "noise": 1,
+    "res": 4
+   },
+   "id": "ws_001",
+   "key": "benizakura",
+   "name": "紅桜の軽装鎧",
+   "cat": "shogun",
+   "file": "wear/shogun/ws_001_benizakura.glb",
+   "size": 2097012,
+   "v": "bb2411e43e",
+   "parts": [
+    "top",
+    "bottom",
+    "outer",
+    "shoes",
+    "hat"
+   ],
+   "hide": "",
+   "r": "UR",
+   "stock": 0,
+   "price": 0,
+   "ng": true
+  },
+  {
+   "st": {
+    "def": 24,
+    "cha": 7,
+    "spd": 0,
+    "noise": 1,
+    "res": 4
+   },
+   "id": "ws_002",
+   "key": "kurogane",
+   "name": "黒鉄の軽装鎧",
+   "cat": "shogun",
+   "file": "wear/shogun/ws_002_kurogane.glb",
+   "size": 1896124,
+   "v": "59e7241021",
+   "parts": [
+    "top",
+    "bottom",
+    "outer",
+    "shoes",
+    "hat"
+   ],
+   "hide": "",
+   "r": "UR",
+   "stock": 0,
+   "price": 0,
+   "ng": true
+  },
+  {
+   "st": {
+    "def": 24,
+    "cha": 7,
+    "spd": 0,
+    "noise": 1,
+    "res": 4
+   },
+   "id": "ws_003",
+   "key": "momo",
+   "name": "桃花の軽装鎧",
+   "cat": "shogun",
+   "file": "wear/shogun/ws_003_momo.glb",
+   "size": 2080980,
+   "v": "f0f8e7b77d",
+   "parts": [
+    "top",
+    "bottom",
+    "outer",
+    "shoes",
+    "hat"
+   ],
+   "hide": "",
+   "r": "UR",
+   "stock": 0,
+   "price": 0,
+   "ng": true
+  },
+  {
+   "st": {
+    "def": 24,
+    "cha": 7,
+    "spd": 0,
+    "noise": 1,
+    "res": 4
+   },
+   "id": "ws_004",
+   "key": "shirasagi",
+   "name": "白鷺の軽装鎧",
+   "cat": "shogun",
+   "file": "wear/shogun/ws_004_shirasagi.glb",
+   "size": 2300708,
+   "v": "b3deaa642f",
+   "parts": [
+    "top",
+    "bottom",
+    "outer",
+    "shoes",
+    "hat"
+   ],
+   "hide": "",
+   "r": "UR",
+   "stock": 0,
+   "price": 0,
+   "ng": true
+  },
+  {
+   "st": {
+    "def": 24,
+    "cha": 7,
+    "spd": 0,
+    "noise": 1,
+    "res": 4
+   },
+   "id": "ws_005",
+   "key": "sora",
+   "name": "蒼天の軽装鎧",
+   "cat": "shogun",
+   "file": "wear/shogun/ws_005_sora.glb",
+   "size": 2381224,
+   "v": "e016d87788",
+   "parts": [
+    "top",
+    "bottom",
+    "outer",
+    "shoes",
+    "hat"
+   ],
+   "hide": "",
+   "r": "UR",
+   "stock": 0,
+   "price": 0,
+   "ng": true
+  },
+  {
+   "st": {
+    "def": 24,
+    "cha": 7,
+    "spd": 0,
+    "noise": 1,
+    "res": 4
+   },
+   "id": "ws_006",
+   "key": "shikkoku",
+   "name": "漆黒金焔の軽装鎧",
+   "cat": "shogun",
+   "file": "wear/shogun/ws_006_shikkoku.glb",
+   "size": 1860608,
+   "v": "b4b337ba7b",
+   "parts": [
+    "top",
+    "bottom",
+    "outer",
+    "shoes",
+    "hat"
+   ],
+   "hide": "",
+   "r": "UR",
+   "stock": 0,
+   "price": 0,
+   "ng": true
+  },
+  {
+   "st": {
+    "def": 24,
+    "cha": 7,
+    "spd": 0,
+    "noise": 1,
+    "res": 4
+   },
+   "id": "ws_007",
+   "key": "shiden",
+   "name": "紫電の軽装鎧",
+   "cat": "shogun",
+   "file": "wear/shogun/ws_007_shiden.glb",
+   "size": 1879548,
+   "v": "bad8bcbcb5",
+   "parts": [
+    "top",
+    "bottom",
+    "outer",
+    "shoes",
+    "hat"
+   ],
+   "hide": "",
+   "r": "UR",
+   "stock": 0,
+   "price": 0,
+   "ng": true
+  },
+  {
+   "st": {
+    "def": 24,
+    "cha": 7,
+    "spd": 0,
+    "noise": 1,
+    "res": 4
+   },
+   "id": "ws_008",
+   "key": "wakaba",
+   "name": "若葉の軽装鎧",
+   "cat": "shogun",
+   "file": "wear/shogun/ws_008_wakaba.glb",
+   "size": 1970608,
+   "v": "e1b21b3a32",
+   "parts": [
+    "top",
+    "bottom",
+    "outer",
+    "shoes",
+    "hat"
+   ],
+   "hide": "",
+   "r": "UR",
+   "stock": 0,
+   "price": 0,
+   "ng": true
+  },
+  {
+   "st": {
+    "def": 24,
+    "cha": 7,
+    "spd": 0,
+    "noise": 1,
+    "res": 4
+   },
+   "id": "ws_009",
+   "key": "hiiro",
+   "name": "緋影の軽装鎧",
+   "cat": "shogun",
+   "file": "wear/shogun/ws_009_hiiro.glb",
+   "size": 2013200,
+   "v": "dfbccd0644",
+   "parts": [
+    "top",
+    "bottom",
+    "outer",
+    "shoes",
+    "hat"
+   ],
+   "hide": "",
+   "r": "UR",
+   "stock": 0,
+   "price": 0,
+   "ng": true
+  },
+  {
+   "st": {
+    "def": 24,
+    "cha": 7,
+    "spd": 0,
+    "noise": 1,
+    "res": 4
+   },
+   "id": "ws_010",
+   "key": "yuki",
+   "name": "雪月の軽装鎧",
+   "cat": "shogun",
+   "file": "wear/shogun/ws_010_yuki.glb",
+   "size": 2088144,
+   "v": "ebf61099bd",
+   "parts": [
+    "top",
+    "bottom",
+    "outer",
+    "shoes",
+    "hat"
+   ],
+   "hide": "",
+   "r": "UR",
+   "stock": 0,
+   "price": 0,
+   "ng": true
+  },
+  {
+   "st": {
+    "def": 0,
+    "cha": 6,
+    "spd": 0,
+    "noise": 0,
+    "res": 0
+   },
+   "id": "wn_001",
+   "key": "fundoshi",
+   "name": "ふんどし",
+   "cat": "under",
+   "file": "wear/under/wn_001_fundoshi.glb",
+   "size": 229928,
+   "v": "ed3b431cf2",
+   "parts": [
+    "ubottom"
+   ],
+   "hide": "",
+   "r": "R",
+   "stock": 5,
+   "price": 50000,
+   "under": "bottom"
+  },
+  {
+   "st": {
+    "def": 0,
+    "cha": 6,
+    "spd": 0,
+    "noise": 0,
+    "res": 0
+   },
+   "id": "wn_002",
+   "key": "sarashi",
+   "name": "さらし",
+   "cat": "under",
+   "file": "wear/under/wn_002_sarashi.glb",
+   "size": 349492,
+   "v": "d29d919ebf",
+   "parts": [
+    "utop"
+   ],
+   "hide": "",
+   "r": "R",
+   "stock": 5,
+   "price": 50000,
+   "under": "top"
   }
  ],
  "weapons": [
