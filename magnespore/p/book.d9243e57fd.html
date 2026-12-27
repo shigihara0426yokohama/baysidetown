@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>MAGNESPORE ずかん・カード帳</title>
+<style>
+@font-face{font-family:Bungee;src:url(fonts/Bungee.ttf)}
+:root{--gold:#ffd24a;--ink:#2a1d10}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:#16100e;color:#f6ead6;font-family:"Hiragino Sans","Noto Sans JP",system-ui,sans-serif}
+body{background:radial-gradient(ellipse at 50% -10%,#3a3040 0,#1e1620 50%,#100c10 100%) fixed}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:900px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) 14px calc(28px + env(safe-area-inset-bottom))}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.back{font-weight:800;font-size:13px;background:#ffffff18;border:1px solid #ffffff30;border-radius:10px;padding:7px 11px}
+.money{font:900 16px/1 system-ui;color:var(--gold);background:#0008;border:1px solid #ffd24a55;border-radius:12px;padding:8px 12px;display:flex;align-items:center;gap:6px}.money img{height:18px}
+.tabs{display:flex;gap:6px;margin:16px 0 10px}
+.tabs button{flex:1;font:inherit;font-weight:800;padding:10px;border-radius:12px;border:1px solid #ffffff2a;background:#ffffff14;color:#fff;cursor:pointer}
+.tabs button.on{background:var(--gold);color:var(--ink)}
+h2{font-size:14px;margin:18px 0 8px;color:var(--gold)}h2 small{color:#fff9;font-weight:400;margin-left:6px}
+.pg{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
+.pl{text-align:center;font-size:11.5px;background:#ffffff0c;border:1px solid #ffffff1c;border-radius:14px;padding:8px 4px}
+.pl img{width:100%;height:104px;object-fit:contain;filter:drop-shadow(0 4px 5px #000a)}
+.pl.no img{filter:brightness(0) opacity(.55)}
+.pl.r{border-color:#ffd24a66}.pl.n{border-color:#a0a0ff55}
+.pl em{font-style:normal;color:var(--gold);font-weight:900}
+.cg{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+.cd{position:relative;cursor:pointer}
+.cd img{width:100%;display:block;border-radius:6px;box-shadow:0 2px 6px #000a}
+.cd.no img{filter:brightness(.13) grayscale(1)}
+.cd em{position:absolute;left:3px;top:3px;font:900 12px system-ui;font-style:normal;background:var(--gold);color:var(--ink);border-radius:7px;padding:0 5px}
+#z{position:fixed;inset:0;background:#000d;display:none;align-items:center;justify-content:center;z-index:50;padding:14px}#z.on{display:flex}#z img{max-width:92vw;max-height:88vh;border-radius:14px}
+.sum{font-size:12.5px;opacity:.85}
+</style></head><body>
+<div class="wrap">
+  <div class="top"><a class="back" href="index.html">← トップ</a><span class="money"><img src="icons/goldbolt.png" alt=""><span data-money></span></span></div>
+  <div class="tabs"><button data-t="dex" class="on">ずかん（マグネスポア）</button><button data-t="cards">カード帳</button></div>
+  <div id="body"></div>
+</div>
+<div id="z"><img alt=""></div>
+<script>
+// MAGNESPORE 1パック版：みんなで使うセーブ（お金・持っているマグネスポア・カード・ストーリー）
+(function () {
+  const J = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
+  const P = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+  // はじめて遊ぶ人：お金 ¥5,000・最初の箱1つ無料・スターターデッキ（ガラクタまぜまぜ）のカード
+  const STARTER = { spore_black: 3, spore_purple: 2, spore_green: 3, junk: 2, glove: 2, egg: 1, moss: 2, pinkbear2: 1, sb_junk: 1, sb_glove: 1, sb_egg: 1, scrap_screw: 2, scrap_zipper: 2, scrap_cotton: 2, scrap_wingnut: 2, scrap_keys: 1, junk_cottonplate: 2, junk_patches: 1, junk_bomb_gear: 1, mw_peel: 1, sw_seiri: 1, sw_revive: 1, mw_korokoro: 1, tr_otoshiana: 1, sw_corechange: 1, fw_sagyoudai: 1, sw_asari: 1 };
+  // つながる版（BAYSIDEタウン）: window.MS_ON。お金はアカウントの所持金（外側のページが ms_money に入れて、増えた・減った分をアカウントへ送る）
+  const ON = !!window.MS_ON;
+  if (!localStorage.getItem('ms_app_v1')) {
+    localStorage.setItem('ms_app_v1', String(Date.now()));
+    if (!ON) P('ms_money', 5000); P('ms_free', 1); P('ms_owned', {});
+    const c = J('ms_cards', {}); for (const [k, n] of Object.entries(STARTER)) c[k] = (c[k] || 0) + n; P('ms_cards', c);
+    const d = J('ms_mydecks', []); d.unshift({ name: 'スターターデッキ', cards: { ...STARTER }, hero: ['junk', 'glove', 'egg'], desc: 'さいしょにもらえるデッキ', mine: 1 }); P('ms_mydecks', d.slice(0, 8));
+  }
+  const yen = n => '¥' + Number(n).toLocaleString('ja-JP');
+  const MS = window.MS = {
+    yen, on: ON,
+    town() { if (ON) parent.postMessage({ t: 'msTown' }, '*'); },   // BAYSIDEタウンにもどる（つながる版だけ）
+    PLUSH: [['junk','No.01','ボロポア'],['bear','No.02','クマポア'],['kaiju','No.03','サビポア'],['glove','No.04','テブポア'],['pinkbear','No.05','モモポア'],['dragon','No.07','ドラポア'],['egg','No.08','タマポア'],['armor','No.09','ヨロポア'],['pinkbear2','No.10','ネジポア'],['rabbit','No.11','ウサポア'],['navy','No.12','コンポア'],['moss','No.13','コケポア'],['purple','No.14','ヒトポア'],['iron','No.15','テツポア'],
+      ['goldkaiju','No.03★','キンサビポア','r'],['silverdragon','No.07★','ギンドラポア','r'],['golddragon','No.07★★','キンドラポア','r'],['blackdragon','No.07★','クロドラポア','n'],['blacknavy','No.12★','クロコンポア','n'],['blackjunk','No.01★','クロボロポア','n'],['blackpinkbear2','No.10★','クロネジポア','n']],
+    money: () => J('ms_money', 0),
+    addMoney(n) { P('ms_money', Math.max(0, MS.money() + n)); MS.paint(); return MS.money(); },
+    spend(n) { if (MS.money() < n) return false; P('ms_money', MS.money() - n); MS.paint(); return true; },
+    free: () => !!J('ms_free', 0), useFree() { P('ms_free', 0); },
+    // 景品（BAYSIDEタウン 1階ゲームセンター：UFOキャッチャーで取った・メダルと交換した。2026-12-26）: box＝通常版の箱、card＝カードのパック（ブースターBOX 1つ＝8パック）。開けるときはお金がいらない
+    gift: () => Object.assign({ box: 0, card: 0 }, J('ms_gift', {})),
+    addGift(k, n) { const g = MS.gift(); g[k] = (g[k] | 0) + n; P('ms_gift', g); },
+    useGift(k, n = 1) { const g = MS.gift(); if ((g[k] | 0) < n) return false; g[k] -= n; P('ms_gift', g); return true; },
+    owned: () => J('ms_owned', {}),
+    addOwned(t) { const o = MS.owned(); o[t] = (o[t] || 0) + 1; P('ms_owned', o); },
+    unlockAll() { const o = MS.owned(), add = []; for (const [t] of MS.PLUSH) if (!o[t]) { o[t] = 1; add.push(t); } P('ms_owned', o); MS.addCards(add); return add.length; },   // デバッグ用：全キャラ解放
+    cards: () => J('ms_cards', {}),
+    addCards(ids) { const c = MS.cards(); for (const id of ids) c[id] = (c[id] || 0) + 1; P('ms_cards', c); },
+    // 画面のお金表示（data-money を持つ要素）
+    paint() { document.querySelectorAll('[data-money]').forEach(e => e.textContent = yen(MS.money())); },
+    toast(html, ms = 2600) { const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:999;background:#000d;color:#fff;border:1px solid #ffffff40;border-radius:14px;padding:10px 16px;font:800 14px system-ui;text-align:center;max-width:90vw;pointer-events:none'; d.innerHTML = html; document.body.appendChild(d); setTimeout(() => d.remove(), ms); },
+  };
+  window.MS_APP = { cnt: id => MS.cards()[id] || 0 };
+  addEventListener('storage', () => MS.paint());
+  addEventListener('pageshow', () => MS.paint());
+  document.addEventListener('DOMContentLoaded', () => MS.paint());
+})();
+
+</script>
+<script>
+const CARDS = [["junk","magne","ボロポア",0,3],["bear","magne","クマポア",0,3],["kaiju","magne","サビポア",0,4],["glove","magne","テブポア",0,3],["pinkbear","magne","モモポア",0,2],["dragon","magne","ドラポア",0,3],["egg","magne","タマポア",0,2],["armor","magne","ヨロポア",0,4],["pinkbear2","magne","ネジポア",0,4],["rabbit","magne","ウサポア",0,2],["navy","magne","コンポア",0,3],["moss","magne","コケポア",0,3],["purple","magne","ヒトポア",0,3],["iron","magne","テツポア",0,4],["goldkaiju","magne","キンサビポア",0,5],["silverdragon","magne","ギンドラポア",0,5],["golddragon","magne","キンドラポア",0,6],["blackdragon","magne","クロドラポア",0,5],["blacknavy","magne","クロコンポア",0,5],["blackjunk","magne","クロボロポア",0,5],["blackpinkbear2","magne","クロネジポア",0,5],["spore_black","spore","くろ胞子",0,1],["spore_orange","spore","オレンジ胞子",0,1],["spore_pink","spore","ピンク胞子",0,1],["spore_white","spore","しろ胞子",0,1],["spore_green","spore","みどり胞子",0,1],["spore_purple","spore","むらさき胞子",0,1],["spore_navy","spore","こん胞子",0,1],["spore_red","spore","あか胞子",0,1],["scrap_screw","scrap","サビボルト",0,1],["scrap_wingnut","scrap","サビちょうナット",0,2],["scrap_gear","scrap","はぐるま",0,2],["scrap_spring","scrap","バネ",0,1],["scrap_key","scrap","ゼンマイのカギ",0,4],["scrap_hinge","scrap","ちょうつがい",0,2],["scrap_keys","scrap","かぎたば",0,1],["scrap_robot","scrap","ロボのかけら",0,3],["scrap_pin","scrap","安全ピン",0,1],["scrap_zipper","scrap","ファスナー",0,1],["scrap_plate","scrap","さびた鉄板",0,3],["scrap_cotton","scrap","からみわた",0,1],["scrap_patch","scrap","研究所ワッペン",0,1],["parts_junk","scrap","ボロポア・パーツ一式",1,5],["parts_bear","scrap","クマポア・パーツ一式",1,5],["parts_kaiju","scrap","サビポア・パーツ一式",1,6],["parts_glove","scrap","テブポア・パーツ一式",1,5],["parts_pinkbear","scrap","モモポア・パーツ一式",1,4],["parts_dragon","scrap","ドラポア・パーツ一式",1,5],["parts_egg","scrap","タマポア・パーツ一式",1,4],["parts_armor","scrap","ヨロポア・パーツ一式",1,6],["parts_pinkbear2","scrap","ネジポア・パーツ一式",1,6],["parts_rabbit","scrap","ウサポア・パーツ一式",1,4],["parts_navy","scrap","コンポア・パーツ一式",1,5],["parts_moss","scrap","コケポア・パーツ一式",1,5],["parts_purple","scrap","ヒトポア・パーツ一式",1,5],["parts_iron","scrap","テツポア・パーツ一式",1,6],["parts_goldkaiju","scrap","キンサビポア・パーツ一式",1,8],["parts_silverdragon","scrap","ギンドラポア・パーツ一式",1,8],["parts_golddragon","scrap","キンドラポア・パーツ一式",1,9],["parts_blackdragon","scrap","クロドラポア・パーツ一式",1,8],["parts_blacknavy","scrap","クロコンポア・パーツ一式",1,8],["parts_blackjunk","scrap","クロボロポア・パーツ一式",1,8],["parts_blackpinkbear2","scrap","クロネジポア・パーツ一式",1,8],["junk_screws","junk","ネジの山",0,3],["junk_patches","junk","はぎれの山",0,2],["sb_junk","junk","ボロポア（おすわり）",0,1],["sb_bear","junk","クマポア（おすわり）",0,1],["sb_kaiju","junk","サビポア（おすわり）",0,1],["sb_glove","junk","テブポア（おすわり）",0,1],["sb_pinkbear","junk","モモポア（おすわり）",0,1],["sb_dragon","junk","ドラポア（おすわり）",0,1],["sb_egg","junk","タマポア（おすわり）",0,1],["sb_armor","junk","ヨロポア（おすわり）",0,1],["sb_pinkbear2","junk","ネジポア（おすわり）",0,1],["sb_rabbit","junk","ウサポア（おすわり）",0,1],["sb_navy","junk","コンポア（おすわり）",0,1],["sb_moss","junk","コケポア（おすわり）",0,1],["sb_purple","junk","ヒトポア（おすわり）",0,1],["sb_iron","junk","テツポア（おすわり）",0,1],["sb_goldkaiju","junk","キンサビポア（おすわり）",1,2],["sb_silverdragon","junk","ギンドラポア（おすわり）",1,2],["sb_golddragon","junk","キンドラポア（おすわり）",1,2],["sb_blackdragon","junk","クロドラポア（おすわり）",1,2],["sb_blacknavy","junk","クロコンポア（おすわり）",1,2],["sb_blackjunk","junk","クロボロポア（おすわり）",1,2],["sb_blackpinkbear2","junk","クロネジポア（おすわり）",1,2],["sw_roots","sw","根はり",0,2],["sw_revive","sw","磁力再結集",1,4],["mw_flip","mw","磁力反転",0,3],["mw_peel","mw","はがし",0,3],["mw_kage","mw","影分身",0,3],["fw_shakunetsu","fw","灼熱地帯",0,3],["sw_friend","sw","マイ・フレンド",0,4],["fw_jibahokai","fw","磁場崩壊",0,4],["fw_saishu","fw","最終決戦",1,10],["sw_oneeye","sw","俺たち1つ目の集い",0,3],["sw_torisetsu","sw","取説",0,4],["tr_jibaku","trap","自爆装置",0,3],["sw_seiri","sw","部品整理",0,3],["mw_no1","mw","No.1はわたし",0,2],["mw_chogokin","mw","超合金鎧竜突然変換仕様",1,4],["mw_yasumo","mw","ちょっと休もう",0,2],["sw_watatsumi","sw","わた摘み",0,2],["junk_cottonplate","junk","わたとサビ板",0,2],["mw_punch","mw","磁力パンチ",0,1],["sw_chikuchiku","sw","ちくちく修理",0,3],["mw_korokoro","mw","ころころ突進",0,1],["tr_ana","trap","穴にかくれる",0,2],["sw_badsquad","sw","BAD SQUAD",1,3],["mw_momo","mw","ももいろコンビ",0,2],["mw_kinmekki","mw","金メッキ",1,1],["sw_asari","sw","ガラクタあさり",0,4],["fw_kettou","fw","サビと金の決闘",0,2],["sw_corechange","sw","コア交換",0,1],["fw_sagyoudai","fw","研究所の作業台",0,3],["mw_yamiochi","mw","闇落ち",0,1],["scrap_goldbolt","scrap","研究所の金ボルト",1,3],["scrap_silverbolt","scrap","研究所の銀ボルト",1,3],["scrap_blackgear","scrap","研究所の黒はぐるま",1,2],["tr_otoshiana","trap","落とし穴",0,2],["junk_bomb_gear","junk","次元爆弾・歯車",0,5],["junk_bomb_bolt","junk","時限ボルト",0,4],["mw_uzu","mw","ガラクタの渦",0,4],["mw_hotsure","mw","ほつれても へっちゃら",0,1],["mw_blackswap","mw","漆黒交換",1,2],["sw_blackcatalog","sw","漆黒カタログ",1,2],["sr_junk","magne","ボロポア",2,3],["sr_bear","magne","クマポア",2,3],["sr_kaiju","magne","サビポア",2,4],["sr_glove","magne","テブポア",2,3],["sr_pinkbear","magne","モモポア",2,2],["sr_dragon","magne","ドラポア",2,3],["sr_egg","magne","タマポア",2,2],["sr_armor","magne","ヨロポア",2,4],["sr_pinkbear2","magne","ネジポア",2,4],["sr_rabbit","magne","ウサポア",2,2],["sr_navy","magne","コンポア",2,3],["sr_moss","magne","コケポア",2,3],["sr_purple","magne","ヒトポア",2,3],["sr_iron","magne","テツポア",2,4],["sr_goldkaiju","magne","キンサビポア",2,5],["sr_silverdragon","magne","ギンドラポア",2,5],["sr_golddragon","magne","キンドラポア",2,6],["sr_blackdragon","magne","クロドラポア",2,5],["sr_blacknavy","magne","クロコンポア",2,5],["sr_blackjunk","magne","クロボロポア",2,5],["sr_blackpinkbear2","magne","クロネジポア",2,5]];
+const $ = s => document.querySelector(s);
+const SEC = [['magne', 'マグネスポア'], ['sr', '超レア SR'], ['spore', 'スポア'], ['sb', 'おすわり（スタンバイ）'], ['scrap', 'スクラップ'], ['parts', '専用パーツ'], ['junk', 'ジャンク'], ['waza', 'わざ'], ['fw', 'フィールドわざ・ふせわざ']];
+const secOf = ([id, k]) => id.startsWith('sr_') ? 'sr' : id.startsWith('sb_') ? 'sb' : id.startsWith('parts_') ? 'parts' : (k === 'mw' || k === 'sw') ? 'waza' : (k === 'fw' || k === 'trap') ? 'fw' : k;
+let tab = MS_H === '#cards' ? 'cards' : 'dex';
+function draw() {
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === tab));
+  if (tab === 'dex') {
+    const o = MS.owned(), n = MS.PLUSH.filter(p => o[p[0]]).length;
+    $('#body').innerHTML = `<div class="sum">手に入れた マグネスポア <b>${n}/${MS.PLUSH.length}</b>。ショップの箱から出ます。</div>` +
+      [['ノーマル', p => !p[3]], ['レア（金・銀）', p => p[3] === 'r'], ['漆黒', p => p[3] === 'n']].map(([h, f]) => `<h2>${h}</h2><div class="pg">${MS.PLUSH.filter(f).map(p => `<div class="pl ${o[p[0]] ? '' : 'no'} ${p[3] || ''}"><img src="battle/ch/${p[0]}.webp?v=1219c" alt=""><div>${p[1]}</div><b>${o[p[0]] ? p[2] : '？？？'}</b>${o[p[0]] > 1 ? ` <em>×${o[p[0]]}</em>` : ''}</div>`).join('')}</div>`).join('');
+  } else {
+    const c = MS.cards(), have = CARDS.filter(x => c[x[0]] > 0).length;
+    $('#body').innerHTML = `<div class="sum">持っているカード <b>${have}/${CARDS.length}種</b>・合計 ${Object.values(c).reduce((a, b) => a + b, 0)}枚。アドベンチャー・パック・箱・ストーリーで増えます。</div>` +
+      SEC.map(([s, h]) => { const L = CARDS.filter(x => secOf(x) === s); if (!L.length) return ''; const k = L.filter(x => c[x[0]] > 0).length;
+        return `<h2>${h}<small>${k}/${L.length}</small></h2><div class="cg">${L.map(([id]) => `<div class="cd ${c[id] ? '' : 'no'}" data-z="${c[id] ? id : ''}"><img loading="lazy" src="cards/${c[id] ? id : '_back'}.jpg?v=42" alt="">${c[id] ? `<em>×${c[id]}</em>` : ''}</div>`).join('')}</div>`; }).join('');
+    document.querySelectorAll('[data-z]').forEach(e => e.onclick = () => { if (!e.dataset.z) return; $('#z img').src = `cards/${e.dataset.z}.jpg?v=42`; $('#z').classList.add('on'); });
+  }
+}
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { tab = b.dataset.t; draw(); });
+$('#z').onclick = () => $('#z').classList.remove('on');
+draw(); MS.paint();
+</script>
+</body></html>

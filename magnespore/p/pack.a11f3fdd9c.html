@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>MAGNESPORE パック</title>
+<script>
+// MAGNESPORE 1パック版：みんなで使うセーブ（お金・持っているマグネスポア・カード・ストーリー）
+(function () {
+  const J = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
+  const P = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+  // はじめて遊ぶ人：お金 ¥5,000・最初の箱1つ無料・スターターデッキ（ガラクタまぜまぜ）のカード
+  const STARTER = { spore_black: 3, spore_purple: 2, spore_green: 3, junk: 2, glove: 2, egg: 1, moss: 2, pinkbear2: 1, sb_junk: 1, sb_glove: 1, sb_egg: 1, scrap_screw: 2, scrap_zipper: 2, scrap_cotton: 2, scrap_wingnut: 2, scrap_keys: 1, junk_cottonplate: 2, junk_patches: 1, junk_bomb_gear: 1, mw_peel: 1, sw_seiri: 1, sw_revive: 1, mw_korokoro: 1, tr_otoshiana: 1, sw_corechange: 1, fw_sagyoudai: 1, sw_asari: 1 };
+  // つながる版（BAYSIDEタウン）: window.MS_ON。お金はアカウントの所持金（外側のページが ms_money に入れて、増えた・減った分をアカウントへ送る）
+  const ON = !!window.MS_ON;
+  if (!localStorage.getItem('ms_app_v1')) {
+    localStorage.setItem('ms_app_v1', String(Date.now()));
+    if (!ON) P('ms_money', 5000); P('ms_free', 1); P('ms_owned', {});
+    const c = J('ms_cards', {}); for (const [k, n] of Object.entries(STARTER)) c[k] = (c[k] || 0) + n; P('ms_cards', c);
+    const d = J('ms_mydecks', []); d.unshift({ name: 'スターターデッキ', cards: { ...STARTER }, hero: ['junk', 'glove', 'egg'], desc: 'さいしょにもらえるデッキ', mine: 1 }); P('ms_mydecks', d.slice(0, 8));
+  }
+  const yen = n => '¥' + Number(n).toLocaleString('ja-JP');
+  const MS = window.MS = {
+    yen, on: ON,
+    town() { if (ON) parent.postMessage({ t: 'msTown' }, '*'); },   // BAYSIDEタウンにもどる（つながる版だけ）
+    PLUSH: [['junk','No.01','ボロポア'],['bear','No.02','クマポア'],['kaiju','No.03','サビポア'],['glove','No.04','テブポア'],['pinkbear','No.05','モモポア'],['dragon','No.07','ドラポア'],['egg','No.08','タマポア'],['armor','No.09','ヨロポア'],['pinkbear2','No.10','ネジポア'],['rabbit','No.11','ウサポア'],['navy','No.12','コンポア'],['moss','No.13','コケポア'],['purple','No.14','ヒトポア'],['iron','No.15','テツポア'],
+      ['goldkaiju','No.03★','キンサビポア','r'],['silverdragon','No.07★','ギンドラポア','r'],['golddragon','No.07★★','キンドラポア','r'],['blackdragon','No.07★','クロドラポア','n'],['blacknavy','No.12★','クロコンポア','n'],['blackjunk','No.01★','クロボロポア','n'],['blackpinkbear2','No.10★','クロネジポア','n']],
+    money: () => J('ms_money', 0),
+    addMoney(n) { P('ms_money', Math.max(0, MS.money() + n)); MS.paint(); return MS.money(); },
+    spend(n) { if (MS.money() < n) return false; P('ms_money', MS.money() - n); MS.paint(); return true; },
+    free: () => !!J('ms_free', 0), useFree() { P('ms_free', 0); },
+    // 景品（BAYSIDEタウン 1階ゲームセンター：UFOキャッチャーで取った・メダルと交換した。2026-12-26）: box＝通常版の箱、card＝カードのパック（ブースターBOX 1つ＝8パック）。開けるときはお金がいらない
+    gift: () => Object.assign({ box: 0, card: 0 }, J('ms_gift', {})),
+    addGift(k, n) { const g = MS.gift(); g[k] = (g[k] | 0) + n; P('ms_gift', g); },
+    useGift(k, n = 1) { const g = MS.gift(); if ((g[k] | 0) < n) return false; g[k] -= n; P('ms_gift', g); return true; },
+    owned: () => J('ms_owned', {}),
+    addOwned(t) { const o = MS.owned(); o[t] = (o[t] || 0) + 1; P('ms_owned', o); },
+    unlockAll() { const o = MS.owned(), add = []; for (const [t] of MS.PLUSH) if (!o[t]) { o[t] = 1; add.push(t); } P('ms_owned', o); MS.addCards(add); return add.length; },   // デバッグ用：全キャラ解放
+    cards: () => J('ms_cards', {}),
+    addCards(ids) { const c = MS.cards(); for (const id of ids) c[id] = (c[id] || 0) + 1; P('ms_cards', c); },
+    // 画面のお金表示（data-money を持つ要素）
+    paint() { document.querySelectorAll('[data-money]').forEach(e => e.textContent = yen(MS.money())); },
+    toast(html, ms = 2600) { const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:999;background:#000d;color:#fff;border:1px solid #ffffff40;border-radius:14px;padding:10px 16px;font:800 14px system-ui;text-align:center;max-width:90vw;pointer-events:none'; d.innerHTML = html; document.body.appendChild(d); setTimeout(() => d.remove(), ms); },
+  };
+  window.MS_APP = { cnt: id => MS.cards()[id] || 0 };
+  addEventListener('storage', () => MS.paint());
+  addEventListener('pageshow', () => MS.paint());
+  document.addEventListener('DOMContentLoaded', () => MS.paint());
+})();
+
+</script>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:radial-gradient(ellipse at 50% 35%,#2c3854,#0b0f1a 72%);color:#f3e7d0;font-family:system-ui,"Hiragino Sans",sans-serif}
+button{font:inherit;font-size:14px;padding:10px 16px;border-radius:999px;border:2px solid #d69254;background:#1a2238;color:#f3e7d0;cursor:pointer}
+button.main{background:#d69254;color:#10141f;font-weight:700}
+a.back{position:fixed;left:12px;top:10px;color:#d69254;font-size:13px;z-index:60;text-decoration:none}
+#count{position:fixed;right:12px;top:10px;font-size:13px;color:#d69254;z-index:60}
+.hint{text-align:center;font-size:15px;text-shadow:0 2px 6px #000;min-height:22px}
+.scene{position:fixed;inset:0;display:none}.scene.on{display:block}
+/* ---- 陳列箱 ---- */
+#shop{display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:40px 0 20px}#shop.on{display:flex}
+#box{position:relative;filter:drop-shadow(0 24px 30px #000c)}
+#box .hdr{display:block;width:100%;position:relative;z-index:1}
+#well{position:relative;background:linear-gradient(#1a120c,#2e2014 60%,#3a2818);border-left:6px solid #8a5a36;border-right:6px solid #8a5a36}
+#box .lip{position:absolute;left:0;width:100%;z-index:4;pointer-events:none;display:block}
+.slot{position:absolute;cursor:pointer;transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .4s,filter .3s}
+.slot img{width:100%;display:block;pointer-events:none;filter:drop-shadow(0 6px 6px #0009)}
+.slot.backrow{z-index:2;filter:brightness(.72)}.slot.frontrow{z-index:3}
+@media(hover:hover){.slot:hover{transform:translateY(-6%)}}
+.slot.lift{transform:translateY(-38%) scale(1.04)!important;z-index:9;filter:none}
+.slot.gone{opacity:0;pointer-events:none}
+.slot.drop{transform:translateY(-120%);opacity:0}
+#newBox{display:none}
+#selGo{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30;display:none}
+.slot.sel{outline:4px solid #facd14;outline-offset:2px;border-radius:8px}
+#pbtns{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+#res.many .rrow{flex-wrap:wrap;max-height:64vh;overflow:auto;padding:8px 4px}#res.many .ri{width:min(17vw,86px)}#res.many .ri .own{font-size:9px}
+#odds{position:fixed;inset:0;z-index:60;background:#0b0f1af2;display:none;overflow:auto;padding:54px 12px 30px}#odds.on{display:block}
+#odds .in{max-width:720px;margin:0 auto}#odds h3{margin:16px 0 6px;font-size:15px;color:#facd14}#odds .sum{font-size:13px;line-height:1.7;background:#ffffff10;border-radius:12px;padding:10px 12px}
+#odds .og{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px}#odds .oc{font-size:10.5px;text-align:center;line-height:1.35}#odds .oc img{width:100%;border-radius:5px;display:block;margin-bottom:3px;cursor:zoom-in}
+#odds .x{position:fixed;top:calc(10px + env(safe-area-inset-top));right:12px;z-index:61}
+/* ---- パック（3D） ---- */
+#open .hint{position:fixed;left:0;right:0;top:40px;z-index:30;pointer-events:none}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#finger{position:fixed;font-size:38px;pointer-events:none;z-index:20;filter:drop-shadow(0 3px 4px #000a);animation:fing 1.7s ease-in-out infinite;margin-left:-12px}
+@keyframes fing{0%{transform:translateX(0);opacity:0}15%{opacity:1}80%{opacity:1}100%{transform:translateX(var(--dx));opacity:0}}
+#flash{position:fixed;width:120vw;height:60vh;left:-10vw;margin-top:-30vh;background:radial-gradient(ellipse at 50% 50%,#fffbe8,#ffd27a88 25%,transparent 60%);opacity:0;pointer-events:none;transition:opacity .5s;z-index:21}
+#obar{position:fixed;left:0;right:0;bottom:16px;display:flex;gap:10px;justify-content:center;z-index:30}
+/* ---- 1枚ずつ ---- */
+#reveal{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;z-index:35;perspective:1600px}#reveal.on{display:flex}
+#skip{position:fixed;right:12px;top:34px;z-index:40;padding:6px 14px;font-size:13px}
+#bigwrap{position:relative;width:min(84vw,64vh*.716);aspect-ratio:630/880}
+.bc{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .55s cubic-bezier(.2,.8,.2,1),opacity .45s}
+.bc .f,.bc .b{position:absolute;inset:0;backface-visibility:hidden;border-radius:4.8%/3.4%;overflow:hidden;box-shadow:0 18px 40px #000c}
+.bc img{width:100%;height:100%;display:block;pointer-events:none}
+.bc .b{transform:rotateY(180deg)}
+.bc>.newb{transform:translateZ(2px) rotate(-8deg)}
+.bc.enter{transform:translateY(50px) scale(.88);opacity:0}
+.bc.down{transform:rotateY(180deg)}
+.bc.out{transform:translateX(-120vw) rotate(-14deg);opacity:.2}
+.bc.gold .b{animation:gl 1.2s ease-in-out infinite}.bc.noir .b{animation:gn 1.2s ease-in-out infinite}
+.bc.gold.flipped .f{box-shadow:0 0 30px 8px #ffd27a,0 18px 40px #000c}.bc.noir.flipped .f{box-shadow:0 0 30px 8px #c8c4ff,0 18px 40px #000c}
+@keyframes gl{0%,100%{box-shadow:0 0 20px 6px #ffd27a}50%{box-shadow:0 0 50px 18px #fff0b8}}
+@keyframes gn{0%,100%{box-shadow:0 0 20px 6px #8f86d8}50%{box-shadow:0 0 50px 18px #e4e0ff}}
+.newb{position:absolute;left:-10px;top:-12px;z-index:3;background:linear-gradient(#ff8a4a,#e2452a);color:#fff;font:900 15px/1 system-ui,sans-serif;padding:6px 10px;border-radius:8px;border:2px solid #fff;box-shadow:0 3px 8px #0008;transform:rotate(-8deg);backface-visibility:hidden}
+#info{display:flex;flex-direction:column;align-items:center;gap:6px;min-height:52px}
+#rar{font-size:20px;letter-spacing:4px;color:#ffd27a;text-shadow:0 0 8px #0008}
+#rar.n{color:#d0d7e6}#rar.noir{color:#e4e0ff;text-shadow:0 0 10px #8f86d8}
+#rarl{font-size:12px;opacity:.85}
+#dots{display:flex;gap:7px}#dots i{width:9px;height:9px;border-radius:50%;background:#ffffff33}#dots i.on{background:#d69254}
+#burst{position:fixed;inset:0;pointer-events:none;display:flex;align-items:center;justify-content:center;text-align:center;font:900 min(58px,12vw) "Hiragino Sans",sans-serif;color:#ffe9a8;text-shadow:0 0 20px #ffb84a,0 4px 0 #6a3a10;opacity:0;transform:scale(.6);transition:all .5s;z-index:45}
+#burst.on{opacity:1;transform:scale(1)}#burst.noir{color:#f0eeff;text-shadow:0 0 20px #8f86d8,0 4px 0 #2a2450}
+/* ---- 開封結果 ---- */
+#res{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:50px 10px 30px;background:#0b0f1aee;z-index:50}#res.on{display:flex}
+#res h2{margin:0;font-size:20px;letter-spacing:2px}
+.rrow{display:flex;gap:10px;justify-content:center}
+.ri{position:relative;width:min(28vw,24vh*.716,170px)}
+.ri img{width:100%;display:block;border-radius:4.8%/3.4%;box-shadow:0 6px 16px #000a;cursor:zoom-in}
+.ri.gold img{box-shadow:0 0 14px 4px #ffd27a}.ri.noir img{box-shadow:0 0 14px 4px #b8b2ff}
+.ri .newb{font-size:11px;padding:4px 7px;left:-5px;top:-7px}
+.ri .own{position:absolute;right:4px;bottom:-9px;background:#1a2238;border:1.5px solid #d69254;color:#f3e7d0;font-size:11px;padding:1px 7px;border-radius:999px}
+#resc{font-size:13px;opacity:.85}
+#zoom{position:fixed;inset:0;background:#000d;display:none;align-items:center;justify-content:center;z-index:70}#zoom.on{display:flex}#zoom img{max-width:94vw;max-height:94vh;border-radius:4.8%/3.4%}
+</style></head><body>
+<a class="back" href="shop.html">← ショップ</a><b data-money style="position:fixed;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:20;color:#facd14;background:#0008;border:1px solid #facd1455;border-radius:999px;padding:4px 12px;font-size:14px"></b><div id="count"></div>
+<!-- 陳列箱 -->
+<div id="shop" class="on">
+ <div class="hint" id="shint">好きなパックを えらんでね</div>
+ <div id="box"><img class="hdr" src="pack/box_header.png?v=1" alt=""><div id="well"></div><img class="lip" id="lip" src="pack/box_front.png?v=1" alt=""></div>
+ <div class="hint" id="left"></div>
+ <div id="pbtns"><button id="selB">えらんで まとめ買い</button><button id="bulkB">まとめて開ける</button><button id="oddsB">封入率</button></div>
+ <button class="main" id="selGo"></button>
+ <button class="main" id="newBox"><img class="ic" src="icons/card.png" alt="" style="height:1.3em;vertical-align:-.3em;margin-right:.2em">新しい箱をあける</button>
+</div>
+<!-- パック -->
+<div id="open" class="scene">
+ <canvas id="cv"></canvas><div id="finger"><img src="icons/pin.png" alt="" style="height:40px;transform:rotate(-30deg)"></div><div id="flash"></div>
+ <div class="hint" id="hint">光る線を 指で左から右へ なぞって開けよう</div>
+ <div id="obar"><button id="retB">↩ 箱にもどす</button><button id="flipB">うらを見る</button><button class="main" id="openB">開ける</button></div>
+</div>
+<!-- 1枚ずつ -->
+<div id="reveal"><button id="skip">スキップ ▷|</button><div id="bigwrap"></div><div id="info"><div id="rar"></div><div id="rarl"></div><div id="dots"></div></div><div class="hint" id="rhint"></div></div>
+<div id="burst">RARE!</div>
+<!-- 開封結果 -->
+<div id="res"><h2>開封結果</h2><div class="rrow" id="r1"></div><div class="rrow" id="r2"></div><div id="resc"></div><button class="main" id="nextB">次へ</button></div>
+<div id="odds"><button class="x" id="oddsX">とじる</button><div class="in" id="oddsIn"></div></div>
+<div id="zoom"><img alt=""></div>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+const P={"spore": ["spore_black", "spore_orange", "spore_pink", "spore_white", "spore_green", "spore_purple", "spore_navy", "spore_red"], "scrap": ["scrap_screw", "scrap_wingnut", "scrap_gear", "scrap_spring", "scrap_key", "scrap_hinge", "scrap_keys", "scrap_robot", "scrap_pin", "scrap_zipper", "scrap_plate", "scrap_cotton", "scrap_patch"], "waza": ["sw_roots", "mw_flip", "mw_peel", "mw_kage", "fw_shakunetsu", "sw_friend", "fw_jibahokai", "sw_oneeye", "sw_torisetsu", "tr_jibaku", "sw_seiri", "mw_no1", "mw_yasumo", "sw_watatsumi", "mw_punch", "sw_chikuchiku", "mw_korokoro", "tr_ana", "mw_momo", "sw_asari", "fw_kettou", "sw_corechange", "fw_sagyoudai", "mw_yamiochi", "tr_otoshiana", "mw_uzu", "mw_hotsure", "mw_kasou"], "magne": ["junk", "bear", "kaiju", "glove", "pinkbear", "dragon", "egg", "armor", "pinkbear2", "rabbit", "navy", "moss", "purple", "iron"], "extra": ["parts_junk", "parts_bear", "parts_kaiju", "parts_glove", "parts_pinkbear", "parts_dragon", "parts_egg", "parts_armor", "parts_pinkbear2", "parts_rabbit", "parts_navy", "parts_moss", "parts_purple", "parts_iron", "junk_screws", "junk_patches", "sb_junk", "sb_bear", "sb_kaiju", "sb_glove", "sb_pinkbear", "sb_dragon", "sb_egg", "sb_armor", "sb_pinkbear2", "sb_rabbit", "sb_navy", "sb_moss", "sb_purple", "sb_iron", "junk_cottonplate", "junk_bomb_gear", "junk_bomb_bolt"], "rare": ["blackdragon", "blackjunk", "blacknavy", "blackpinkbear2", "fw_saishu", "golddragon", "goldkaiju", "mw_blackswap", "mw_chogokin", "mw_kinmekki", "parts_blackdragon", "parts_blackjunk", "parts_blacknavy", "parts_blackpinkbear2", "parts_golddragon", "parts_goldkaiju", "parts_silverdragon", "sb_blackdragon", "sb_blackjunk", "sb_blacknavy", "sb_blackpinkbear2", "sb_golddragon", "sb_goldkaiju", "sb_silverdragon", "scrap_blackgear", "scrap_goldbolt", "scrap_silverbolt", "silverdragon", "sw_badsquad", "sw_blackcatalog", "sw_revive"]}, RARE=new Set(P.rare), V='?v=42';
+
+const $=s=>document.querySelector(s);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const VAR={a:'pack_front',b:'pack_front_b',c:'pack_front_c'}, NP=8;
+// ---------- 中身（枠ごと）
+const JUNK=P.extra.filter(x=>x.startsWith('junk_')), MSYS=P.extra.filter(x=>!x.startsWith('junk_'));
+const KIND=id=>id.startsWith('sr_')||RARE.has(id)?'':id.startsWith('spore_')?'スポア':id.startsWith('scrap_')?'スクラップ':id.startsWith('junk_')?'ジャンク':id.startsWith('sb_')?'スタンバイ':id.startsWith('parts_')?'専用パーツ':P.waza.includes(id)?'わざ':'マグネスポア';
+// 5枚とも確率: 1枚ごとに 5% でレア、ほかは種類の重みで。レア度の高い順に最後へ
+const SRS=["sr_goldkaiju", "sr_golddragon", "sr_silverdragon", "sr_blackdragon", "sr_blacknavy", "sr_blackjunk", "sr_blackpinkbear2", "sr_junk", "sr_bear", "sr_kaiju", "sr_glove", "sr_pinkbear", "sr_egg", "sr_armor", "sr_pinkbear2", "sr_rabbit", "sr_navy", "sr_moss", "sr_purple", "sr_iron", "sr_dragon"];SRS.forEach(x=>RARE.add(x));const isSR=id=>id.startsWith('sr_');
+function draw1(){const q=Math.random();if(q<.008)return pick(SRS);if(q<.05)return pick(P.rare);const r=Math.random();return pick(r<.2?P.spore:r<.42?P.scrap:r<.48?JUNK:r<.72?P.waza:r<.88?P.magne:MSYS)}
+const rank=id=>isSR(id)?4:RARE.has(id)?(id.includes('black')?3:2):(P.magne.includes(id)||P.extra.includes(id))?1:0;
+function draw(){const d=Array.from({length:5},draw1);return d.map((id,i)=>[id,i]).sort((x,y)=>rank(x[0])-rank(y[0])||x[1]-y[1]).map(x=>x[0])}
+const isNoir=id=>RARE.has(id)&&id.includes('black'), isMag=id=>P.magne.includes(id)||P.extra.includes(id);
+function rarity(id){if(isSR(id))return['★★★','超レア SR',''];if(isNoir(id))return['★★','漆黒レア','noir'];if(RARE.has(id))return['★','レア',''];if(isMag(id))return['◆◆','アンコモン','n'];return['◆','コモン','n']}
+let got=MS.cards();const TOTAL=148;
+const cnt=()=>{$('#count').textContent='ずかん '+Object.keys(got).length+'/'+TOTAL};cnt();
+// ---------- 陳列箱
+let box=JSON.parse(localStorage.getItem('mgs_tcg_box8')||'null');
+const freshBox=()=>Array.from({length:NP},()=>{const r=Math.random();return r<.45?'a':r<.75?'b':'c'});
+if(!Array.isArray(box)||box.length!=NP)box=freshBox();
+const saveBox=()=>localStorage.setItem('mgs_tcg_box8',JSON.stringify(box));saveBox();
+const well=$('#well'), slots=[], PR=NP/2;
+for(let i=0;i<NP;i++){const s=document.createElement('div');s.className='slot '+(i<PR?'backrow':'frontrow');s.innerHTML='<img alt="">';s.onclick=()=>choose(i);well.appendChild(s);slots.push(s)}
+function layout(){const bw=Math.min(innerWidth*.98,innerHeight*.78/1.05,640);$('#box').style.width=bw+'px';
+ const pw=bw*.235;well.style.height=(bw*.46)+'px';$('#lip').style.top=(bw*.34+bw*.46)+'px';$('#box').style.paddingBottom=(bw*.25)+'px';
+ slots.forEach((s,i)=>{const c=i%PR;s.style.width=pw+'px';s.style.left=(bw*(.012+c*.247)-6)+'px';s.style.top=(i<PR?bw*.02:bw*.25)+'px'})}
+function paintBox(){slots.forEach((s,i)=>{const v=box[i];s.classList.toggle('gone',!v);s.classList.remove('lift');if(v)s.querySelector('img').src=`pack/${VAR[v]}.png?v=4`});
+ const n=box.filter(Boolean).length;$('#left').textContent=n?`のこり ${n}パック`:'からっぽ！';$('#newBox').style.display=n?'none':'inline-block';$('#bulkB').style.display=n?'':'none';$('#selB').style.display=n?'':'none';$('#bulkB').textContent=`のこり${n}パック まとめて開ける`;$('#shint').textContent=n?'好きなパックを えらんでね':'ぜんぶ開けたよ'}
+layout();paintBox();
+$('#newBox').onclick=()=>{box=freshBox();saveBox();paintBox();slots.forEach((s,i)=>{s.classList.add('drop');setTimeout(()=>s.classList.remove('drop'),80+i*70)})};
+
+// ---------- three: ふくらんだパック
+const cv=$('#cv'),R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.outputColorSpace=THREE.SRGBColorSpace;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.05;
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(28,1,.1,50);
+scene.environment=new THREE.PMREMGenerator(R).fromScene(new RoomEnvironment(),.04).texture;
+const key=new THREE.DirectionalLight(0xfff2dd,1.4);key.position.set(-2,3,4);scene.add(key,new THREE.AmbientLight(0xffffff,.35));
+const PW=.9,PH=1.5,CUT=.0775,CT=90/1500,CB=70/1500,BULGE=.05;
+const sm=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)};
+const bulge=(u,v)=>Math.pow(Math.sin(Math.PI*u),.55)*sm(CB,CB+.1,v)*sm(1-CT,1-CT-.1,v)*BULGE;
+function geo(v0,v1,sign){const h=PH*(v1-v0),g=new THREE.PlaneGeometry(PW,h,36,Math.max(2,Math.round(70*(v1-v0))));const p=g.attributes.position,uv=g.attributes.uv;
+ for(let i=0;i<p.count;i++){const u=p.getX(i)/PW+.5,v=v0+(p.getY(i)/h+.5)*(v1-v0);p.setY(i,(v-.5)*PH);p.setZ(i,sign*bulge(u,v));uv.setXY(i,sign>0?u:1-u,v)}
+ g.computeVertexNormals();return g}
+const TL=new THREE.TextureLoader(),texs={};
+const tex=src=>texs[src]||(texs[src]=TL.load(src,t=>{t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8}));
+const mat=(m,side)=>new THREE.MeshStandardMaterial({map:m,alphaTest:.5,side,metalness:.45,roughness:.36,envMapIntensity:.8,transparent:false});
+const root=new THREE.Group(),spin=new THREE.Group();root.add(spin);scene.add(root);
+const topG=new THREE.Group(),bodyG=new THREE.Group();spin.add(topG,bodyG);
+const fT=new THREE.Mesh(geo(1-CUT,1,1)),bT=new THREE.Mesh(geo(1-CUT,1,-1)),fB=new THREE.Mesh(geo(0,1-CUT,1)),bB=new THREE.Mesh(geo(0,1-CUT,-1));
+topG.add(fT,bT);bodyG.add(fB,bB);
+const backM=mat(tex('pack/pack_back.png?v=4'),THREE.BackSide);bT.material=backM;bB.material=backM;
+// 切り取り線の光
+const LY=(1-CUT-.5)*PH;
+const lg=new THREE.PlaneGeometry(PW*.94,.022,40,1);{const p=lg.attributes.position;for(let i=0;i<p.count;i++){const u=p.getX(i)/PW+.5;p.setY(i,p.getY(i)+LY);p.setZ(i,bulge(u,1-CUT)+.004)}}
+const lineM=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{t:{value:0},prog:{value:0},show:{value:1}},
+ vertexShader:'varying vec2 vU;void main(){vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:'varying vec2 vU;uniform float t,prog,show;void main(){float core=exp(-pow((vU.y-.5)*5.,2.));float sw=exp(-pow((vU.x-fract(t*.6)*1.4+.2)*7.,2.));float done=step(vU.x,prog);vec3 c=vec3(1.,.86,.5);float a=core*(.35+sw*1.2+done*1.4)*show;gl_FragColor=vec4(c*a,a);}'});
+const line=new THREE.Mesh(lg,lineM);bodyG.add(line);
+// パックの中のカード（うら）
+const stack=new THREE.Group();spin.add(stack);
+const backTex=tex('cards/_back.jpg'+V);
+for(let i=0;i<5;i++){const m=new THREE.Mesh(new THREE.PlaneGeometry(.72,.72*880/630),new THREE.MeshStandardMaterial({map:backTex,roughness:.5,side:THREE.DoubleSide}));m.position.set((i-2)*.004,0,(i-2)*.003);stack.add(m)}
+stack.visible=false;
+// 画面合わせ
+let D=4,wpp=.001;
+function fit(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;
+ const vis=Math.max(PH/.70,PW/.84/cam.aspect);D=vis/2/Math.tan(cam.fov*Math.PI/360);cam.position.set(0,0,D);cam.lookAt(0,0,0);cam.updateProjectionMatrix();wpp=vis/h}
+fit();addEventListener('resize',()=>{fit();layout()});
+const toScr=v=>{const p=v.clone().project(cam);return{x:(p.x+1)/2*innerWidth,y:(1-p.y)/2*innerHeight}};
+// ---------- 状態
+let cur=-1,busy=false,opened=false,flipped=false,rotY=0,rotX=0,tgY=0,drag=null,prog=0,anim=null,idleT=0,running=false;
+const ease=t=>1-Math.pow(1-t,3);
+function resetPack(v){const fm=mat(tex(`pack/${VAR[v]}.png?v=4`),THREE.FrontSide);fB.material=fm;fT.material=fm.clone();bT.material=backM.clone();
+ topG.position.set(0,0,0);topG.rotation.set(0,0,0);topG.visible=true;bodyG.position.set(0,0,0);bodyG.visible=true;
+ stack.visible=false;stack.position.set(0,0,0);opened=false;flipped=false;rotY=tgY=0;rotX=0;prog=0;lineM.uniforms.show.value=1;lineM.uniforms.prog.value=0;
+ $('#obar').style.display='';$('#retB').style.display=multi?'none':'';$('#flipB').textContent='うらを見る';$('#hint').textContent=multi&&multi.n>1?`${multi.n}パック まとめて開けるよ！ 光る線を なぞろう`:'光る線を 指で左から右へ なぞって開けよう';$('#finger').style.display=''}
+function choose(i){if(busy||!box[i])return;if(MS.money()<500&&!MS.gift().card){MS.toast('お金が足りません（¥500）<br>バトルで勝つと お金がもらえます');return}if(selMode){slots[i].classList.toggle('sel');selUpd();return}openScene(i)}
+function openScene(i){busy=true;cur=i;const s=slots[i];s.classList.add('lift');
+ setTimeout(()=>{const r=s.getBoundingClientRect();resetPack(box[i]);$('#open').classList.add('on');fit();
+  const sc=r.height/(PH/wpp),dx=(r.left+r.width/2-innerWidth/2)*wpp,dy=-(r.top+r.height/2-innerHeight/2)*wpp;
+  s.classList.add('gone');$('#shop').classList.remove('on');
+  anim={t0:performance.now(),dur:700,f:t=>{const e=ease(t);root.position.set(dx*(1-e),dy*(1-e),0);root.scale.setScalar(sc+(1-sc)*e)},end:()=>{busy=false}};
+  if(!running){running=true;requestAnimationFrame(loop)}},330)}
+$('#retB').onclick=()=>{if(busy)return;$('#open').classList.remove('on');$('#shop').classList.add('on');paintBox()};
+$('#flipB').onclick=()=>{flipped=!flipped;tgY=flipped?Math.PI:0;$('#flipB').textContent=flipped?'おもてを見る':'うらを見る'};
+// 線の位置（画面）
+function lineScr(){spin.updateMatrixWorld();const a=toScr(new THREE.Vector3(-PW*.47,LY,0).applyMatrix4(line.matrixWorld)),b=toScr(new THREE.Vector3(PW*.47,LY,0).applyMatrix4(line.matrixWorld));return{a,b}}
+cv.addEventListener('pointerdown',e=>{if(opened||busy)return;cv.setPointerCapture(e.pointerId);const{a,b}=lineScr(),ph=PH/wpp*root.scale.x;
+ const front=Math.cos(rotY)>.85;
+ if(front&&Math.abs(e.clientY-(a.y+b.y)/2)<ph*.1&&e.clientX>a.x-30&&e.clientX<b.x+30)drag={cut:1,a,b};else drag={x:e.clientX,y:e.clientY,ry:rotY,rx:rotX};$('#finger').style.display='none'});
+cv.addEventListener('pointermove',e=>{if(!drag)return;
+ if(drag.cut){const w=Math.max(0,Math.min(1,(e.clientX-drag.a.x)/(drag.b.x-drag.a.x)));if(w>prog)prog=w;lineM.uniforms.prog.value=prog;if(prog>.92)tear();return}
+ rotY=drag.ry+(e.clientX-drag.x)*.012;rotX=Math.max(-.6,Math.min(.6,drag.rx+(e.clientY-drag.y)*.008));tgY=rotY});
+addEventListener('pointerup',()=>{if(!drag)return;
+ if(!drag.cut){const k=Math.round(rotY/Math.PI);tgY=k*Math.PI;flipped=Math.abs(k)%2==1;$('#flipB').textContent=flipped?'おもてを見る':'うらを見る'}
+ else if(!opened){prog=0;lineM.uniforms.prog.value=0}
+ drag=null;if(!opened)$('#finger').style.display=''});
+$('#openB').onclick=()=>{if(busy||opened)return;const go=()=>{busy=true;anim={t0:performance.now(),dur:500,f:t=>{prog=t;lineM.uniforms.prog.value=t},end:()=>{busy=false;tear()}}};
+ if(flipped){flipped=false;tgY=Math.round(rotY/(2*Math.PI))*2*Math.PI;setTimeout(go,500)}else go()};
+// ---------- ちぎる
+let deck=[],news=[],idx=0;
+function tear(){if(opened)return;if(!multi){if(MS.useGift('card',1)){MS.toast('景品のパック（のこり '+MS.gift().card+'）',1400)}else{if(!MS.spend(500)){MS.toast('お金が足りません（¥500）');return}MS.toast('- ¥500',1200);}}opened=true;drag=null;busy=true;$('#obar').style.display='none';$('#hint').textContent='';$('#finger').style.display='none';
+ box[cur]=0;if(multi)multi.idx.forEach(i=>box[i]=0);saveBox();lineM.uniforms.show.value=0;tgY=Math.round(rotY/(2*Math.PI))*2*Math.PI;
+ deck=multi?multi.deck:draw();const seen={};news=deck.map(id=>{const n=!got[id]&&!seen[id];seen[id]=1;return n});
+ const {a,b}=lineScr();const fl=$('#flash');fl.style.top=((a.y+b.y)/2)+'px';fl.style.opacity=1;setTimeout(()=>fl.style.opacity=0,600);
+ [fT.material,bT.material].forEach(m=>{m.transparent=true});
+ anim={t0:performance.now(),dur:1700,f:t=>{const e1=ease(Math.min(1,t/.45));topG.position.set(.5*e1,1.1*e1,.2*e1);topG.rotation.z=-.5*e1;fT.material.opacity=bT.material.opacity=1-e1;
+   stack.visible=t>.15;const e2=ease(Math.max(0,Math.min(1,(t-.15)/.35))),e4=ease(Math.max(0,(t-.6)/.4));stack.position.y=e2*PH*.42*(1-e4);stack.position.z=e4*.3;stack.scale.setScalar(1+e4*.35);
+   const e3=ease(Math.max(0,(t-.55)/.45));bodyG.position.y=-e3*PH*1.3;},end:()=>{busy=false;startReveal()}}}
+function loop(now){if(!$('#open').classList.contains('on')){running=false;return}
+ if(anim){const t=Math.min(1,(now-anim.t0)/anim.dur);anim.f(t);if(t>=1){const a=anim;anim=null;a.end&&a.end()}}
+ lineM.uniforms.t.value=now/1000;
+ if(!drag)rotY+=(tgY-rotY)*.12;
+ const idle=!drag&&!opened&&!busy?1:0;idleT+=idle*.016;
+ spin.rotation.set(rotX+Math.sin(idleT*.9)*.04*idle,rotY+Math.sin(idleT*1.3)*.16*idle,0);if(!drag)rotX*=.9;
+ if(!opened&&$('#finger').style.display!='none'){const{a,b}=lineScr();const f=$('#finger');f.style.left=a.x+'px';f.style.top=(a.y+6)+'px';f.style.setProperty('--dx',(b.x-a.x-20)+'px')}
+ R.render(scene,cam);requestAnimationFrame(loop)}
+// ---------- 封入率（draw1 と同じ数字から計算）
+const PSR=.008,PRARE=.042,PN=.95,W={spore:.2,scrap:.22,junk:.06,waza:.24,magne:.16,msys:.12};
+const POOLS=[['超レア SR',SRS,PSR],['レア（金・銀・漆黒）',P.rare,PRARE],['マグネスポア',P.magne,PN*W.magne],['専用パーツ・おすわり',MSYS,PN*W.msys],['わざ',P.waza,PN*W.waza],['スクラップ',P.scrap,PN*W.scrap],['ジャンク',JUNK,PN*W.junk],['スポア',P.spore,PN*W.spore]];
+const pct=x=>(x*100>=10?(x*100).toFixed(1):x*100>=1?(x*100).toFixed(2):(x*100).toFixed(3))+'%';
+const inPack=p=>1-Math.pow(1-p,5);
+function showOdds(){const q=new Map();POOLS.forEach(([,L,p])=>L.forEach(id=>q.set(id,(q.get(id)||0)+p/L.length)));
+ let h=`<div class="sum">1パック5枚。1枚ごとに下の確率で えらばれます（5枚とも同じ確率）。<br>レア以上：1枚あたり ${pct(PSR+PRARE)}・1パックに1枚以上 ${pct(inPack(PSR+PRARE))}<br>SR：1枚あたり ${pct(PSR)}・1パックに1枚以上 ${pct(inPack(PSR))}<br>各カードの数字は「1枚あたり／1パックで1枚以上」。</div>`;
+ POOLS.forEach(([name,L,p])=>{h+=`<h3>${name}　計 ${pct(p)}（${L.length}種）</h3><div class="og">`+[...new Set(L)].map(id=>`<div class="oc"><img loading="lazy" src="cards/${id}.jpg${V}" data-id="${id}" alt="">${pct(q.get(id))}<br><small>${pct(inPack(q.get(id)))}</small></div>`).join('')+'</div>'});
+ $('#oddsIn').innerHTML=h;$('#odds').classList.add('on')}
+$('#oddsB').onclick=showOdds;if(MS_H==='#odds')setTimeout(showOdds,100);$('#oddsX').onclick=()=>$('#odds').classList.remove('on');
+$('#oddsIn').onclick=e=>{const id=e.target.dataset&&e.target.dataset.id;if(!id)return;$('#zoom img').src='cards/'+id+'.jpg'+V;$('#zoom').classList.add('on')};
+// ---------- まとめて開ける（のこりのパックぜんぶ）
+function payN(n){if(MS.useGift('card',n)){MS.toast('景品のパックを あけます！',1400);return true}const p=500*n;if(!MS.spend(p)){MS.toast('お金が足りません（'+MS.yen(p)+'）<br>バトルで勝つと お金がもらえます');return false}MS.toast('- '+MS.yen(p),1400);return true}
+function addGot(d){MS.addCards(d);got=MS.cards()}
+let selMode=false;
+function selUpd(){const k=slots.filter(s=>s.classList.contains('sel')).length;$('#selGo').style.display=selMode?'inline-block':'none';$('#selGo').textContent=k?`えらんだ ${k}パックを開ける`+(typeof MS!=='undefined'?`（${MS.yen(300*k)}）`:''):'開けるパックをタップ';$('#selB').textContent=selMode?'えらぶのをやめる':'えらんで まとめ買い'}
+$('#selB').onclick=()=>{selMode=!selMode;slots.forEach(s=>s.classList.remove('sel'));selUpd()};
+$('#selGo').onclick=()=>{const idx=slots.map((s,i)=>s.classList.contains('sel')&&box[i]?i:-1).filter(i=>i>=0);if(!idx.length)return;openMany(idx)};
+$('#bulkB').onclick=()=>openMany(box.map((v,i)=>v?i:-1).filter(i=>i>=0));
+let multi=null;   // まとめて開ける：お金は先に払って、1パック目の演出で ぜんぶ開ける → 1枚ずつ見る（2026-12-19 ユーザー）
+function openMany(idx){const n=idx.length;if(busy||!n||!payN(n))return;
+ selMode=false;slots.forEach(s=>s.classList.remove('sel'));selUpd();
+ let d=[];for(let k=0;k<n;k++)d.push(...draw());d=d.map((id,k)=>[id,k]).sort((x,y)=>rank(x[0])-rank(y[0])||x[1]-y[1]).map(x=>x[0]);
+ multi={idx,deck:d,n};openScene(idx[0])}
+
+// ---------- 1枚ずつ大きく
+const big=$('#bigwrap');
+function startReveal(){$('#open').classList.remove('on');$('#reveal').classList.add('on');idx=0;big.innerHTML='';
+ $('#dots').innerHTML=deck.map(()=>'<i></i>').join('');show(0)}
+function show(i){const id=deck[i],last=i==deck.length-1,rare=RARE.has(id);
+ const c=document.createElement('div');c.className='bc enter'+(rare?(isNoir(id)?' noir':' gold'):'');
+ c.innerHTML=`<div class="f"><img src="cards/${id}.jpg${V}" alt=""></div><div class="b"><img src="cards/_back.jpg${V}" alt=""></div>${news[i]?'<div class="newb">NEW</div>':''}`;
+ big.appendChild(c);if(isSR(id)&&window.LayerCard)LayerCard(c.querySelector('.f'),id,'?v=2');requestAnimationFrame(()=>requestAnimationFrame(()=>c.classList.remove('enter')));
+ [...$('#dots').children].forEach((d,k)=>d.classList.toggle('on',k<=i));
+ setInfo(id,i);$('#rhint').textContent=last?'タップで開封結果へ':'タップで次のカード';
+ if(rare){const b=$('#burst'),n=isNoir(id);b.textContent=isSR(id)?'SUPER RARE!':n?'NOIR!':'RARE!';b.classList.toggle('noir',n);setTimeout(()=>b.classList.add('on'),350);setTimeout(()=>b.classList.remove('on'),1700)}}
+function setInfo(id,i){const[mk,lab,cls]=rarity(id);$('#rar').textContent=mk;$('#rar').className=cls;$('#rarl').textContent=(KIND(id)?KIND(id)+'　':'')+lab}
+$('#reveal').addEventListener('click',e=>{if(e.target.id=='skip')return;const c=big.lastElementChild;if(!c)return;
+ if(idx==deck.length-1){finish();return}
+ c.classList.add('out');setTimeout(()=>c.remove(),600);idx++;show(idx)});
+$('#skip').onclick=finish;
+// ---------- 開封結果
+function finish(){if($('#res').classList.contains('on'))return;MS.addCards(deck);got=MS.cards();cnt();
+ const it=(id,i)=>{const r=RARE.has(id)?(isNoir(id)?'noir':'gold'):'';return`<div class="ri ${r}"><img src="cards/${id}.jpg${V}" data-id="${id}" alt="">${news[i]?'<div class="newb">NEW</div>':''}<div class="own">×${got[id]}</div></div>`};
+ const many=deck.length>5;if(many){const o=deck.map((id,i)=>[id,i]).reverse();$('#r1').innerHTML=o.map(([id,i])=>it(id,i)).join('');$('#r2').innerHTML=''}
+ else{$('#r1').innerHTML=deck.slice(0,3).map((id,i)=>it(id,i)).join('');$('#r2').innerHTML=deck.slice(3).map((id,i)=>it(id,i+3)).join('')}
+ const nw=news.filter(Boolean).length;$('#resc').textContent=(many?`${multi?multi.n:deck.length/5}パック ${deck.length}枚　`:'')+(nw?`はじめてのカード ${nw}枚　`:'')+`ずかん ${Object.keys(got).length}/${TOTAL}`;
+ multi=null;$('#reveal').classList.remove('on');$('#res').classList.add('on');$('#res').classList.toggle('many',many)}
+$('#res').onclick=e=>{const id=e.target.dataset&&e.target.dataset.id;if(!id)return;$('#zoom img').src='cards/'+id+'.jpg'+V;$('#zoom').classList.add('on')};
+$('#zoom').onclick=()=>$('#zoom').classList.remove('on');
+$('#nextB').onclick=()=>{$('#res').classList.remove('on','many');big.innerHTML='';$('#shop').classList.add('on');paintBox()};
+</script></body></html>

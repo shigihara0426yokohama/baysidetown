@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>MAGNESPORE</title>
+<style>
+@font-face{font-family:Bungee;src:url(fonts/Bungee.ttf)}
+:root{--gold:#ffd24a;--ink:#2a1d10}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%;background:#16100e;color:#f6ead6;font-family:"Hiragino Sans","Noto Sans JP",system-ui,sans-serif}
+body{background:radial-gradient(ellipse at 50% -10%,#5a3424 0,#2a1a16 45%,#120c0b 100%) fixed}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:720px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) 14px calc(28px + env(safe-area-inset-bottom))}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.top img{height:22px;opacity:.85}
+.money{font:900 16px/1 system-ui;color:var(--gold);background:#0008;border:1px solid #ffd24a55;border-radius:12px;padding:8px 12px;display:flex;align-items:center;gap:6px}
+.money img{height:18px}
+.town{margin-left:auto;margin-right:8px;font:900 13px/1 system-ui;color:#fff;background:#1f6fb2;border:0;border-radius:12px;padding:9px 12px;cursor:pointer}
+h1{font:400 clamp(40px,11vw,68px)/1 Bungee,system-ui;letter-spacing:.02em;margin:18px 0 2px;text-align:center;color:var(--gold);text-shadow:0 4px 0 #5a2a10,0 0 30px #ff8a2a66}
+.tag{text-align:center;font-size:13px;opacity:.8;margin-bottom:14px}
+.stats{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;font-size:12.5px}
+.stats span{background:#ffffff12;border:1px solid #ffffff22;border-radius:20px;padding:5px 11px;display:flex;align-items:center;gap:5px}
+.stats img{height:16px}
+.shelf{margin:16px -14px 0;padding:10px 14px 4px;display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory}
+.shelf .p{flex:none;width:96px;scroll-snap-align:start;text-align:center;font-size:11px}
+.shelf .p img{width:96px;height:110px;object-fit:contain;filter:drop-shadow(0 6px 6px #000a);animation:bob 3.2s ease-in-out infinite;animation-delay:calc(var(--i)*-.4s)}
+.shelf .p em{font-style:normal;font-weight:900;color:var(--gold)}
+@keyframes bob{50%{transform:translateY(-5px)}}
+.empty{margin:16px 0 0;padding:16px;border-radius:16px;background:#ffffff0e;border:1px dashed #ffffff40;text-align:center;font-size:14px;line-height:1.6}
+.empty b{color:var(--gold)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}
+.tile{position:relative;border-radius:18px;overflow:hidden;min-height:150px;display:flex;flex-direction:column;justify-content:flex-end;padding:12px;box-shadow:0 8px 20px #0009;border:1px solid #ffffff22;background:#2a201c center/cover}
+.tile::before{content:'';position:absolute;inset:0;background:linear-gradient(#0000 30%,#000c)}
+.tile>*{position:relative}
+.tile b{font-size:19px;font-weight:900;text-shadow:0 2px 3px #000}
+.tile small{font-size:11.5px;opacity:.9;line-height:1.4;text-shadow:0 1px 2px #000}
+.tile .badge{position:absolute;top:10px;left:10px;font-size:11px;font-weight:900;background:var(--gold);color:var(--ink);border-radius:8px;padding:3px 8px}
+.tile .fig{position:absolute;right:-6px;bottom:20px;height:78%;filter:drop-shadow(0 6px 8px #000)}
+.tile:active{transform:scale(.98)}
+.wide{grid-column:1/-1;min-height:120px}
+.story{margin-top:16px;padding:12px 14px;border-radius:16px;background:#ffffff0e;border:1px solid #ffffff22;display:flex;align-items:center;gap:12px}
+.story img{width:56px;height:56px;object-fit:contain}
+.story b{display:block}.story small{opacity:.8;font-size:12px}
+.bar{height:8px;border-radius:6px;background:#0008;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:linear-gradient(90deg,#ff9a3c,#ffd24a)}
+footer{margin-top:22px;text-align:center;font-size:11px;opacity:.55}
+footer button{font:inherit;background:none;border:1px solid #ffffff40;color:inherit;border-radius:8px;padding:4px 8px;margin:4px}
+</style></head><body>
+<div class="wrap">
+  <div class="top"><img src="logo_bayside.png" alt="BAYSIDE LABORATORY"><button class="town" id="tTown" hidden>BAYSIDEタウンへ</button><a class="money" href="shop.html"><img src="icons/goldbolt.png" alt=""><span data-money></span></a></div>
+  <h1>MAGNESPORE</h1>
+  <div class="tag">磁力 × 胞子。ガラクタをまとう、ふしぎな いきもの</div>
+  <div class="stats" id="stats"></div>
+  <div id="shelf"></div>
+  <div class="tiles">
+    <a class="tile" href="shop.html" style="background-image:url(faces/front.jpg)"><span class="badge" id="freeB" hidden>最初の1箱 無料</span><b>ショップ</b><small>マグネスポアの箱・カードパック</small></a>
+    <a class="tile" href="adventure.html" style="background-image:url(bg/atelier.jpg)"><img class="fig" id="advFig" alt=""><b>アドベンチャー</b><small>持っている子が ガラクタを集めて カードに</small></a>
+    <a class="tile" href="battle.html" style="background-image:url(bg/lab.jpg)"><img class="fig" src="battle/ch/goldkaiju.webp" alt=""><b>カードバトル</b><small>おためし・マイデッキ・ストーリー</small></a>
+    <a class="tile" href="book.html" style="background-image:url(cards/sr_junk.jpg);background-position:center 30%"><b>ずかん・カード帳</b><small id="bookS"></small></a>
+    <a class="tile wide" href="care.html" style="background:#000"><img class="fig" id="careFig" alt=""><b>おせわ</b><small>1体ずつ ジャンクをあげて育てる。金・銀・黒のパーツで レア版に変身することも</small></a>
+  </div>
+  <a class="story" href="battle.html" id="story"></a>
+  <footer>BAYSIDE LABORATORY ／ 試作版・数値は仮です<br><button id="tMoney">テスト用：お金 +¥10,000</button><button id="tAll">デバッグ：全キャラ解放</button><button id="tReset">データをリセット</button></footer>
+</div>
+<script>
+// MAGNESPORE 1パック版：みんなで使うセーブ（お金・持っているマグネスポア・カード・ストーリー）
+(function () {
+  const J = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
+  const P = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+  // はじめて遊ぶ人：お金 ¥5,000・最初の箱1つ無料・スターターデッキ（ガラクタまぜまぜ）のカード
+  const STARTER = { spore_black: 3, spore_purple: 2, spore_green: 3, junk: 2, glove: 2, egg: 1, moss: 2, pinkbear2: 1, sb_junk: 1, sb_glove: 1, sb_egg: 1, scrap_screw: 2, scrap_zipper: 2, scrap_cotton: 2, scrap_wingnut: 2, scrap_keys: 1, junk_cottonplate: 2, junk_patches: 1, junk_bomb_gear: 1, mw_peel: 1, sw_seiri: 1, sw_revive: 1, mw_korokoro: 1, tr_otoshiana: 1, sw_corechange: 1, fw_sagyoudai: 1, sw_asari: 1 };
+  // つながる版（BAYSIDEタウン）: window.MS_ON。お金はアカウントの所持金（外側のページが ms_money に入れて、増えた・減った分をアカウントへ送る）
+  const ON = !!window.MS_ON;
+  if (!localStorage.getItem('ms_app_v1')) {
+    localStorage.setItem('ms_app_v1', String(Date.now()));
+    if (!ON) P('ms_money', 5000); P('ms_free', 1); P('ms_owned', {});
+    const c = J('ms_cards', {}); for (const [k, n] of Object.entries(STARTER)) c[k] = (c[k] || 0) + n; P('ms_cards', c);
+    const d = J('ms_mydecks', []); d.unshift({ name: 'スターターデッキ', cards: { ...STARTER }, hero: ['junk', 'glove', 'egg'], desc: 'さいしょにもらえるデッキ', mine: 1 }); P('ms_mydecks', d.slice(0, 8));
+  }
+  const yen = n => '¥' + Number(n).toLocaleString('ja-JP');
+  const MS = window.MS = {
+    yen, on: ON,
+    town() { if (ON) parent.postMessage({ t: 'msTown' }, '*'); },   // BAYSIDEタウンにもどる（つながる版だけ）
+    PLUSH: [['junk','No.01','ボロポア'],['bear','No.02','クマポア'],['kaiju','No.03','サビポア'],['glove','No.04','テブポア'],['pinkbear','No.05','モモポア'],['dragon','No.07','ドラポア'],['egg','No.08','タマポア'],['armor','No.09','ヨロポア'],['pinkbear2','No.10','ネジポア'],['rabbit','No.11','ウサポア'],['navy','No.12','コンポア'],['moss','No.13','コケポア'],['purple','No.14','ヒトポア'],['iron','No.15','テツポア'],
+      ['goldkaiju','No.03★','キンサビポア','r'],['silverdragon','No.07★','ギンドラポア','r'],['golddragon','No.07★★','キンドラポア','r'],['blackdragon','No.07★','クロドラポア','n'],['blacknavy','No.12★','クロコンポア','n'],['blackjunk','No.01★','クロボロポア','n'],['blackpinkbear2','No.10★','クロネジポア','n']],
+    money: () => J('ms_money', 0),
+    addMoney(n) { P('ms_money', Math.max(0, MS.money() + n)); MS.paint(); return MS.money(); },
+    spend(n) { if (MS.money() < n) return false; P('ms_money', MS.money() - n); MS.paint(); return true; },
+    free: () => !!J('ms_free', 0), useFree() { P('ms_free', 0); },
+    // 景品（BAYSIDEタウン 1階ゲームセンター：UFOキャッチャーで取った・メダルと交換した。2026-12-26）: box＝通常版の箱、card＝カードのパック（ブースターBOX 1つ＝8パック）。開けるときはお金がいらない
+    gift: () => Object.assign({ box: 0, card: 0 }, J('ms_gift', {})),
+    addGift(k, n) { const g = MS.gift(); g[k] = (g[k] | 0) + n; P('ms_gift', g); },
+    useGift(k, n = 1) { const g = MS.gift(); if ((g[k] | 0) < n) return false; g[k] -= n; P('ms_gift', g); return true; },
+    owned: () => J('ms_owned', {}),
+    addOwned(t) { const o = MS.owned(); o[t] = (o[t] || 0) + 1; P('ms_owned', o); },
+    unlockAll() { const o = MS.owned(), add = []; for (const [t] of MS.PLUSH) if (!o[t]) { o[t] = 1; add.push(t); } P('ms_owned', o); MS.addCards(add); return add.length; },   // デバッグ用：全キャラ解放
+    cards: () => J('ms_cards', {}),
+    addCards(ids) { const c = MS.cards(); for (const id of ids) c[id] = (c[id] || 0) + 1; P('ms_cards', c); },
+    // 画面のお金表示（data-money を持つ要素）
+    paint() { document.querySelectorAll('[data-money]').forEach(e => e.textContent = yen(MS.money())); },
+    toast(html, ms = 2600) { const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:999;background:#000d;color:#fff;border:1px solid #ffffff40;border-radius:14px;padding:10px 16px;font:800 14px system-ui;text-align:center;max-width:90vw;pointer-events:none'; d.innerHTML = html; document.body.appendChild(d); setTimeout(() => d.remove(), ms); },
+  };
+  window.MS_APP = { cnt: id => MS.cards()[id] || 0 };
+  addEventListener('storage', () => MS.paint());
+  addEventListener('pageshow', () => MS.paint());
+  document.addEventListener('DOMContentLoaded', () => MS.paint());
+})();
+
+</script>
+<script>
+const $ = s => document.querySelector(s);
+const own = MS.owned(), cards = MS.cards();
+const ownTags = MS.PLUSH.filter(p => own[p[0]]);
+const nCards = Object.values(cards).reduce((a, b) => a + b, 0), kinds = Object.keys(cards).filter(k => cards[k] > 0).length;
+$('#stats').innerHTML = `<span><img src="icons/patch.png" alt="">マグネスポア ${ownTags.length}/${MS.PLUSH.length}</span><span><img src="icons/card.png" alt="">カード ${nCards}枚（${kinds}種）</span>`;
+$('#shelf').outerHTML = ownTags.length
+  ? `<div class="shelf">${ownTags.map((p, i) => `<a class="p" href="care.html?p=${p[0]}" style="--i:${i}"><img src="battle/ch/${p[0]}.webp?v=1219c" alt=""><div>${p[2]}${own[p[0]] > 1 ? ` <em>×${own[p[0]]}</em>` : ''}</div></a>`).join('')}</div>`
+  : `<div class="empty">まだ マグネスポアが いません。<br><b>ショップで 最初の箱を あけよう（1箱目は無料）</b></div>`;
+{ const g = MS.gift(); $('#freeB').hidden = !(MS.free() || g.box || g.card); if (g.box || g.card) $('#freeB').textContent = '景品 ' + (g.box ? '箱×' + g.box : '') + (g.box && g.card ? '・' : '') + (g.card ? 'パック×' + g.card : ''); }
+const fav = (JSON.parse(localStorage.getItem('ms_idle2d_v1') || 'null') || {}).plush;
+{ const cf = ownTags[ownTags.length - 1]; if (cf) $('#careFig').src = 'battle/ch/' + cf[0] + '.webp'; else $('#careFig').remove(); }
+const af = ownTags.find(p => p[0] === fav) || ownTags[0]; if (af) $('#advFig').src = `battle/ch/${af[0]}.webp?v=1219c`; else $('#advFig').remove();
+$('#bookS').textContent = `ずかん ${ownTags.length}/${MS.PLUSH.length}・カード ${kinds}種`;
+// ストーリーの進みぐあい（バトルの STORY と同じ順番）
+const ST = [['s1', 'junk', 'ガラクタ置き場のボロポア', 1], ['s2', 'bear', '紡績工場のクマポア一家', 1], ['s3', 'iron', '解剖室のテツポア', 1], ['s4', 'blackdragon', '夜の研究所 BAD SQUAD', 1], ['s5', 'goldkaiju', 'ボス：キンサビポア', 1],
+  ['s6', 'moss', '廃坑のコケポア', 2], ['s7', 'rabbit', '修理工房のウサポアとネジポア', 2], ['s8', 'navy', '見張り塔のコンポア', 2], ['s9', 'purple', 'ヒトポアの観察室', 2], ['s10', 'golddragon', 'ボス：キンドラポア＆ギンドラポア', 2],
+  ['s11', 'armor', '磁力エレベーターのヨロポア', 3], ['s12', 'blackpinkbear2', '船の倉庫のクロネジポア', 3], ['s13', 'purple', '胞子の苗床', 3], ['s14', 'dragon', '番人の間のドラポアたち', 3], ['s15', 'blackjunk', 'ボス：船長クロボロポア', 3],
+  ['s16', 'goldkaiju', 'もう一度 キンサビポア', 4], ['s17', 'golddragon', '最終決戦：マザースポア', 4]];
+const CHN = { 1: '第1章　はじまりのガラクタ', 2: '第2章　胞子の雨', 3: '第3章　空の胞子船', 4: '最終章　ガラクタの星' };
+const clr = ((JSON.parse(localStorage.getItem('ms_story') || '{}') || {}).clear) || {}, nx = ST.find(s => !clr[s[0]]), ch = nx ? nx[3] : 4, CS = ST.filter(s => s[3] === ch), done = CS.filter(s => clr[s[0]]).length;
+$('#story').innerHTML = `<img src="battle/ch/${(nx || ST[ST.length - 1])[1]}.webp?v=1219c" alt=""><div style="flex:1"><b>ストーリー ${CHN[ch]}</b><small>${nx ? 'つぎ：' + nx[2] : 'ぜんぶクリア！ ありがとう'}</small><div class="bar"><i style="width:${done / CS.length * 100}%"></i></div></div>`;
+if (MS.on) { $('#tTown').hidden = false; $('#tTown').onclick = () => MS.town(); ['#tMoney', '#tAll', '#tReset'].forEach(q => $(q).remove()); }   // つながる版: タウンへもどる・テスト用ボタンなし
+else {
+$('#tMoney').onclick = () => { MS.addMoney(10000); MS.toast('+¥10,000（テスト用）'); };
+$('#tAll').onclick = () => { const n = MS.unlockAll(); MS.toast(n ? `全キャラ解放（${n}体ふえた）` : 'もう全員いるよ'); setTimeout(() => MS_GO(MS_PAGE), 700); };
+$('#tReset').onclick = () => { if (!confirm('お金・マグネスポア・カード・デッキ・ストーリーを ぜんぶ消して、はじめからにしますか？')) return; Object.keys(localStorage).filter(k => /^(ms_|mgs_|magnespore_)/.test(k)).forEach(k => localStorage.removeItem(k)); MS_GO(MS_PAGE); };
+}
+MS.paint();
+</script>
+</body></html>

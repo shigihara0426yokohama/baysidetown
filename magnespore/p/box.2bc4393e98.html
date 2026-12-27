@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>MAGNESPORE 箱をあける</title>
+<script>
+// MAGNESPORE 1パック版：みんなで使うセーブ（お金・持っているマグネスポア・カード・ストーリー）
+(function () {
+  const J = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
+  const P = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+  // はじめて遊ぶ人：お金 ¥5,000・最初の箱1つ無料・スターターデッキ（ガラクタまぜまぜ）のカード
+  const STARTER = { spore_black: 3, spore_purple: 2, spore_green: 3, junk: 2, glove: 2, egg: 1, moss: 2, pinkbear2: 1, sb_junk: 1, sb_glove: 1, sb_egg: 1, scrap_screw: 2, scrap_zipper: 2, scrap_cotton: 2, scrap_wingnut: 2, scrap_keys: 1, junk_cottonplate: 2, junk_patches: 1, junk_bomb_gear: 1, mw_peel: 1, sw_seiri: 1, sw_revive: 1, mw_korokoro: 1, tr_otoshiana: 1, sw_corechange: 1, fw_sagyoudai: 1, sw_asari: 1 };
+  // つながる版（BAYSIDEタウン）: window.MS_ON。お金はアカウントの所持金（外側のページが ms_money に入れて、増えた・減った分をアカウントへ送る）
+  const ON = !!window.MS_ON;
+  if (!localStorage.getItem('ms_app_v1')) {
+    localStorage.setItem('ms_app_v1', String(Date.now()));
+    if (!ON) P('ms_money', 5000); P('ms_free', 1); P('ms_owned', {});
+    const c = J('ms_cards', {}); for (const [k, n] of Object.entries(STARTER)) c[k] = (c[k] || 0) + n; P('ms_cards', c);
+    const d = J('ms_mydecks', []); d.unshift({ name: 'スターターデッキ', cards: { ...STARTER }, hero: ['junk', 'glove', 'egg'], desc: 'さいしょにもらえるデッキ', mine: 1 }); P('ms_mydecks', d.slice(0, 8));
+  }
+  const yen = n => '¥' + Number(n).toLocaleString('ja-JP');
+  const MS = window.MS = {
+    yen, on: ON,
+    town() { if (ON) parent.postMessage({ t: 'msTown' }, '*'); },   // BAYSIDEタウンにもどる（つながる版だけ）
+    PLUSH: [['junk','No.01','ボロポア'],['bear','No.02','クマポア'],['kaiju','No.03','サビポア'],['glove','No.04','テブポア'],['pinkbear','No.05','モモポア'],['dragon','No.07','ドラポア'],['egg','No.08','タマポア'],['armor','No.09','ヨロポア'],['pinkbear2','No.10','ネジポア'],['rabbit','No.11','ウサポア'],['navy','No.12','コンポア'],['moss','No.13','コケポア'],['purple','No.14','ヒトポア'],['iron','No.15','テツポア'],
+      ['goldkaiju','No.03★','キンサビポア','r'],['silverdragon','No.07★','ギンドラポア','r'],['golddragon','No.07★★','キンドラポア','r'],['blackdragon','No.07★','クロドラポア','n'],['blacknavy','No.12★','クロコンポア','n'],['blackjunk','No.01★','クロボロポア','n'],['blackpinkbear2','No.10★','クロネジポア','n']],
+    money: () => J('ms_money', 0),
+    addMoney(n) { P('ms_money', Math.max(0, MS.money() + n)); MS.paint(); return MS.money(); },
+    spend(n) { if (MS.money() < n) return false; P('ms_money', MS.money() - n); MS.paint(); return true; },
+    free: () => !!J('ms_free', 0), useFree() { P('ms_free', 0); },
+    // 景品（BAYSIDEタウン 1階ゲームセンター：UFOキャッチャーで取った・メダルと交換した。2026-12-26）: box＝通常版の箱、card＝カードのパック（ブースターBOX 1つ＝8パック）。開けるときはお金がいらない
+    gift: () => Object.assign({ box: 0, card: 0 }, J('ms_gift', {})),
+    addGift(k, n) { const g = MS.gift(); g[k] = (g[k] | 0) + n; P('ms_gift', g); },
+    useGift(k, n = 1) { const g = MS.gift(); if ((g[k] | 0) < n) return false; g[k] -= n; P('ms_gift', g); return true; },
+    owned: () => J('ms_owned', {}),
+    addOwned(t) { const o = MS.owned(); o[t] = (o[t] || 0) + 1; P('ms_owned', o); },
+    unlockAll() { const o = MS.owned(), add = []; for (const [t] of MS.PLUSH) if (!o[t]) { o[t] = 1; add.push(t); } P('ms_owned', o); MS.addCards(add); return add.length; },   // デバッグ用：全キャラ解放
+    cards: () => J('ms_cards', {}),
+    addCards(ids) { const c = MS.cards(); for (const id of ids) c[id] = (c[id] || 0) + 1; P('ms_cards', c); },
+    // 画面のお金表示（data-money を持つ要素）
+    paint() { document.querySelectorAll('[data-money]').forEach(e => e.textContent = yen(MS.money())); },
+    toast(html, ms = 2600) { const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:999;background:#000d;color:#fff;border:1px solid #ffffff40;border-radius:14px;padding:10px 16px;font:800 14px system-ui;text-align:center;max-width:90vw;pointer-events:none'; d.innerHTML = html; document.body.appendChild(d); setTimeout(() => d.remove(), ms); },
+  };
+  window.MS_APP = { cnt: id => MS.cards()[id] || 0 };
+  addEventListener('storage', () => MS.paint());
+  addEventListener('pageshow', () => MS.paint());
+  document.addEventListener('DOMContentLoaded', () => MS.paint());
+})();
+
+</script>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#2a2320;font-family:"Hiragino Kaku Gothic ProN","Yu Gothic","Noto Sans JP",sans-serif;color:#2a221c;-webkit-user-select:none;user-select:none}
+  canvas{display:block;touch-action:none}
+  #top{position:fixed;left:0;right:0;top:0;display:flex;align-items:center;gap:10px;padding:10px 14px;color:#f3e7d2;pointer-events:none}
+  #top b{font-size:18px;letter-spacing:.06em}
+  #top span{font-size:12px;opacity:.75}
+  #top{flex-wrap:wrap;row-gap:4px} #top span{order:9;width:100%;text-align:center} #top b{white-space:nowrap} #dex{white-space:nowrap}
+  #hb{white-space:nowrap;pointer-events:auto;color:#fff;text-decoration:none;font-weight:800;font-size:13px;background:#0006;border:1px solid #ffffff40;border-radius:999px;padding:6px 11px}
+  #mny{margin-left:auto;pointer-events:auto;font-size:15px;color:#facd14;background:#0008;border-radius:999px;padding:6px 12px;letter-spacing:0}
+  #dex{pointer-events:auto;background:#f3e7d2;color:#2a221c;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700;border:0}
+  #bar{position:fixed;left:0;right:0;bottom:14px;display:flex;justify-content:center;gap:8px;flex-wrap:wrap;padding:0 10px}
+  button.b{border:0;border-radius:999px;padding:12px 18px;font-size:15px;font-weight:800;background:#f3e7d2;color:#2a221c;box-shadow:0 3px 0 #0006;cursor:pointer}
+  button.b.main{background:#facd14;font-size:17px;padding:14px 26px}
+  button.b:disabled{opacity:.45}
+  #card{position:fixed;left:50%;bottom:76px;transform:translate(-50%,0) scale(.6);opacity:0;pointer-events:none;transition:.35s;background:#fbf6ec;border-radius:18px;padding:16px 18px 14px;width:min(320px,84vw);text-align:center;box-shadow:0 10px 40px #000a;border:4px solid #2a221c}
+  #card.show{opacity:1;transform:translate(-50%,0) scale(1);pointer-events:auto}
+  #card img{width:40%;max-height:16vh;object-fit:contain;filter:drop-shadow(0 8px 10px #0005)}
+  #card .no{font-size:13px;font-weight:800;color:#8a5a2c;letter-spacing:.08em}
+  #card .nm{font-size:22px;font-weight:900;margin:2px 0 6px}
+  #card .rar{display:inline-block;border-radius:999px;padding:3px 12px;font-size:13px;font-weight:900;background:#2a221c;color:#f3e7d2}
+  #card.rare{border-color:#c9a227;background:linear-gradient(160deg,#fff7d6,#f3dc8c)}
+  #card.rare .rar{background:#c9a227;color:#fff}
+  #card.secret{border-color:#3bbdf8;background:linear-gradient(160deg,#2a2e36,#0c0d10);color:#e8f6ff} #card.secret .rar{background:#3bbdf8;color:#05121a}
+  #card.new::after{content:"NEW!";position:absolute;right:-10px;top:-12px;background:#e8452c;color:#fff;font-weight:900;border-radius:10px;padding:4px 10px;transform:rotate(8deg)}
+  #card .row{display:flex;gap:8px;justify-content:center;margin-top:12px}
+  #ov{position:fixed;inset:0;background:#000c;display:none;align-items:center;justify-content:center;flex-direction:column;gap:10px;padding:16px;box-sizing:border-box}
+  #ov.show{display:flex}
+  #ov img{max-width:100%;max-height:82vh;border-radius:6px;background:#fff}
+  #ov .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;width:min(640px,100%);max-height:78vh;overflow:auto}
+  #ov.rv{background:radial-gradient(circle at 50% 45%,#3a2a1a,#000e 70%)}
+  .rvw{position:relative;width:min(420px,94vw);height:min(560px,80vh);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center}
+  .rvc{position:absolute;top:0;font-weight:900;opacity:.8}
+  .rvbox{position:absolute;top:18%;width:42%;animation:rvbox 1s ease-in forwards}#ov .rvbox img{width:100%;max-height:none;background:none;border-radius:6px;box-shadow:0 10px 30px #000a}
+  @keyframes rvbox{0%{transform:scale(.6) rotate(0)}15%{transform:scale(1) rotate(-6deg)}30%{transform:rotate(6deg)}45%{transform:rotate(-8deg)}60%{transform:rotate(8deg);opacity:1}80%{transform:scale(1.25);opacity:1;filter:brightness(2)}100%{transform:scale(1.6);opacity:0;filter:brightness(3)}}
+  .rvch{opacity:0;transform:scale(.5);animation:rvch .5s .85s cubic-bezier(.3,1.6,.5,1) forwards;display:flex;flex-direction:column;align-items:center}
+  #ov .rvch img{height:min(340px,48vh);max-width:90vw;background:none;filter:drop-shadow(0 10px 18px #000c)}
+  #ov .rvch.r img{filter:drop-shadow(0 0 22px #ffd24a) drop-shadow(0 10px 18px #000c)}
+  @keyframes rvch{to{opacity:1;transform:scale(1)}}
+  .rvt{font-weight:900;font-size:18px;margin-top:8px}.rvr{color:#ffd24a;font-weight:800;font-size:14px}
+  .rvn{position:absolute;top:22%;right:12%;background:#ff4a3a;color:#fff;border-radius:8px;padding:3px 9px;font-size:14px}
+  .rvh{position:absolute;bottom:34px;font-size:13px;opacity:.75}.rvs{position:absolute;bottom:-6px;right:0}
+  #ov .cell.on{outline:4px solid #ffd24a;outline-offset:1px} #ov .cell.dzs{cursor:pointer}
+  #ov .cell{background:#f3e7d2;border-radius:10px;padding:6px;text-align:center;font-size:11px;font-weight:800}
+  #ov .cell img{width:100%;height:84px;object-fit:contain;background:none}
+  #ov .cell.no img{filter:brightness(0) opacity(.45)}
+  #ov .cell.r{background:#f3dc8c}
+  #ov .t{color:#f3e7d2;font-weight:800}
+  #tip{position:fixed;left:50%;bottom:190px;transform:translate(-50%,10px);opacity:0;transition:.3s;background:#fbf6ec;border:3px solid #2a221c;border-radius:16px;padding:10px 16px;font-weight:800;font-size:15px;text-align:center;line-height:1.5;pointer-events:none;width:min(320px,84vw);box-shadow:0 6px 20px #0008}
+  #tip.show{opacity:1;transform:translate(-50%,0)}
+  #tip small{display:block;font-size:11px;opacity:.6;font-weight:700}
+  #hint{position:fixed;left:0;right:0;top:44px;text-align:center;color:#f3e7d2;font-size:12px;opacity:.7;pointer-events:none}
+
+  #card{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;width:min(240px,58vw)!important;bottom:84px!important}
+  #card .flip{perspective:900px;width:100%;aspect-ratio:63/88;cursor:pointer;touch-action:none}
+  #card .in{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .6s cubic-bezier(.2,.8,.2,1)}
+  #card .in img{position:absolute;inset:0;width:100%;height:100%;max-height:none;object-fit:cover;border-radius:4.8%/3.4%;backface-visibility:hidden;filter:none;box-shadow:0 14px 30px #000a}
+  #card .in .cb{transform:rotateY(180deg)}
+  #card .holo{position:absolute;inset:0;border-radius:4.8%/3.4%;pointer-events:none;backface-visibility:hidden;mix-blend-mode:screen;opacity:0;background:linear-gradient(115deg,transparent 30%,rgba(255,240,180,.55) 45%,rgba(160,230,255,.45) 52%,transparent 66%);background-size:250% 250%;animation:holo 3.2s linear infinite}
+  #card.rare .holo{opacity:0;display:none} /* テカリは あとで角度に合わせて作りなおす */
+  @keyframes holo{0%{background-position:120% 0}100%{background-position:-120% 0}}
+  #card .cap{display:flex;gap:8px;justify-content:center;align-items:center;margin-top:10px}
+  #card .tip2{font-size:12px;color:#fff;white-space:nowrap;text-shadow:0 1px 3px #000}
+  #card .rar{white-space:nowrap}
+  #card.new .flip::after{content:"NEW!";position:absolute;right:-10px;top:-12px;background:#e8452c;color:#fff;font-weight:900;border-radius:10px;padding:4px 10px;transform:rotate(8deg);z-index:2}
+  #card.new::after{display:none}
+  #card .flip{position:relative}
+  #card .srb{display:none;margin:8px auto 0;border:0;border-radius:999px;padding:7px 16px;font-weight:900;font-size:14px;color:#3a2600;background:linear-gradient(90deg,#f6d365,#fff3b0,#e0b13a);box-shadow:0 0 18px #ffd86a;animation:srp 1.2s ease-in-out infinite;cursor:pointer}
+  #card.hassr .srb{display:block}
+  #card.srv .in img{box-shadow:0 0 26px 6px #ffd86acc,0 14px 30px #000a}
+  @keyframes srp{50%{transform:scale(1.06)}}
+.eds{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:520px;margin:0 auto}.eds .ed{background:#2a2420;border:2px solid #6b5a44;border-radius:10px;padding:10px;color:#f3e7d0;cursor:pointer;display:flex;flex-direction:column;gap:2px}.eds .ed.on{border-color:#facd14}.eds .ed b{font-size:17px}.eds .ed span{color:#facd14;font-weight:bold}.eds .ed small{font-size:11px;opacity:.8}.grid .ed{cursor:pointer}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div id="top"><a id="hb" href="shop.html">← ショップ</a><b>MAGNESPORE</b><span>ブラインドボックス（試作）</span><b id="mny" data-money></b><button id="dex">ずかん 0/21</button></div>
+<div id="hint">ドラッグで箱を回して6面を見られます</div>
+<div id="bar">
+  <button class="b main" id="bOpen">ジーッと あける</button>
+  <button class="b" id="bShake">ふる</button>
+  <button class="b" id="bBack" hidden>箱にもどす</button>
+  <button class="b" id="bSpin">くるくる</button>
+  <button class="b" id="bMode">1ダース</button>
+  <button class="b" id="bEd">版をえらぶ</button>
+  <button class="b" id="bBulk">まとめ買い</button>
+  <button class="b" id="bDie">展開図</button>
+</div>
+<div id="card"><div class="flip" id="flip"><div class="in"><img class="cf" alt=""><img class="cb" alt=""><div class="holo"></div></div></div><div class="cap"><span class="rar"></span><span class="tip2">タップでうらがえす</span></div><button class="srb" id="srb">SRカードを見る</button>
+  <div class="row"><button class="b main" id="bAgain">もう1箱</button><button class="b" id="bAdv">アドベンチャーへ</button></div></div>
+<div id="ov"></div>
+<div id="tip"></div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const LINEUP = [
+  ['junk','No.01','ボロポア'],['bear','No.02','クマポア'],['kaiju','No.03','サビポア'],['glove','No.04','テブポア'],
+  ['pinkbear','No.05','モモポア'],['dragon','No.07','ドラポア'],['egg','No.08','タマポア'],['armor','No.09','ヨロポア'],
+  ['pinkbear2','No.10','ネジポア'],['rabbit','No.11','ウサポア'],['navy','No.12','コンポア'],['moss','No.13','コケポア'],
+  ['purple','No.14','ヒトポア'],['iron','No.15','テツポア']];
+const RARE = [['goldkaiju','No.03★','キンサビポア','レア ★',1/30],['silverdragon','No.07★','ギンドラポア','レア ★',1/45],['golddragon','No.07★★','キンドラポア','スーパーレア ★★',1/90]];
+const NOIR=[['blackdragon','No.07★','クロドラポア'],['blacknavy','No.12★','クロコンポア'],['blackjunk','No.01★','クロボロポア'],['blackpinkbear2','No.10★','クロネジポア']];
+let edition='normal', edTag='pinkbear2';   // normal=通常版 ¥5,980 / kakutei=確定版 ¥27,800（表紙の子が必ず） / noir=漆黒版 ¥119,800 / premium=プレミア版 ¥1,198,000（金銀だけ）
+const PREM=[['goldkaiju',.45],['silverdragon',.40],['golddragon',.15]];
+const DEXN=LINEUP.length+RARE.length+NOIR.length;
+function draw(){ if(edition==='kakutei'){ const c=LINEUP.find(x=>x[0]===edTag); return {t:c[0],no:c[1],nm:c[2],rar:'確定',rare:false}; }
+  if(edition==='premium'){ let r=Math.random(), k=PREM.find(p=>(r-=p[1])<0)||PREM[0]; const c=RARE.find(x=>x[0]===k[0]); return {t:c[0],no:c[1],nm:c[2],rar:c[3]+' PREMIUM',rare:true}; }
+  if(edition==='noir'){ const c=NOIR[Math.floor(Math.random()*NOIR.length)]; return {t:c[0],no:c[1],nm:c[2],rar:'漆黒 NOIR',rare:true}; }
+  let r=Math.random(); for(const x of RARE){ if(r<x[4]) return {t:x[0],no:x[1],nm:x[2],rar:x[3],rare:true}; r-=x[4]; }
+  const c=LINEUP[Math.floor(Math.random()*LINEUP.length)]; return {t:c[0],no:c[1],nm:c[2],rar:'ノーマル',rare:false}; }
+const PRICE={normal:5980,kakutei:27800,noir:119800,premium:1198000};
+function payBox(){ if(edition==='normal'&&MS.useGift('box')){ MS.toast('ゲームセンターの景品の箱を あけます！'); return true; }
+  if(edition==='normal'&&MS.free()){ MS.useFree(); MS.toast('最初の1箱は 無料！'); return true; }
+  const p=PRICE[edition]; if(!MS.spend(p)){ MS.toast('お金が足りません（'+MS.yen(p)+'）<br>バトルで勝つと お金がもらえます'); return false; } MS.toast('- '+MS.yen(p),1400); return true; }
+const DEXKEY='magnespore_dex_v1'; let dex={}; try{dex=JSON.parse(localStorage.getItem(DEXKEY)||'{}')}catch(e){}
+const saveDex=()=>{try{localStorage.setItem(DEXKEY,JSON.stringify(dex))}catch(e){} ; document.getElementById('dex').textContent=`ずかん ${Object.keys(dex).length}/${DEXN}`};
+saveDex();
+
+// ---------- three
+const R=new THREE.WebGLRenderer({antialias:true}); R.setPixelRatio(Math.min(devicePixelRatio,2)); R.setSize(innerWidth,innerHeight);
+R.shadowMap.enabled=true; R.shadowMap.type=THREE.PCFSoftShadowMap; R.outputColorSpace=THREE.SRGBColorSpace; R.toneMapping=THREE.ACESFilmicToneMapping; R.toneMappingExposure=1.05;
+document.body.prepend(R.domElement);
+const S=new THREE.Scene();
+{ const c=document.createElement('canvas'); c.width=4; c.height=256; const g=c.getContext('2d'); const gr=g.createLinearGradient(0,0,0,256);
+  gr.addColorStop(0,'#5a463a'); gr.addColorStop(1,'#1e1916'); g.fillStyle=gr; g.fillRect(0,0,4,256); const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; S.background=t; }
+const cam=new THREE.PerspectiveCamera(36,innerWidth/innerHeight,0.05,50); cam.position.set(1.9,1.25,3.3);
+const ctl=new OrbitControls(cam,R.domElement); ctl.target.set(0,0.75,0); ctl.enableDamping=true; ctl.minDistance=1.6; ctl.maxDistance=7; ctl.maxPolarAngle=Math.PI-0.05; ctl.enablePan=false;   // 下からも見られる（床は上からしか見えない）
+S.add(new THREE.HemisphereLight(0xfff2e0,0x3a2c22,1.1));
+const sun=new THREE.DirectionalLight(0xffffff,2.2); sun.position.set(2.5,4,3); sun.castShadow=true; sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-2,right:2,top:2,bottom:-2,near:.5,far:12}); sun.shadow.radius=6; S.add(sun);
+const fill=new THREE.DirectionalLight(0xffe0c0,1.1); fill.position.set(-3,2,-1); S.add(fill);
+// 見ている側の面がいつも明るいように、カメラにくっつけたライト
+const head=new THREE.DirectionalLight(0xfff6ea,1.3); head.position.set(0.6,0.9,1); cam.add(head); S.add(cam);
+const floor=new THREE.Mesh(new THREE.CircleGeometry(4,64),new THREE.MeshStandardMaterial({color:0x3b302a,roughness:.95})); floor.rotation.x=-Math.PI/2; floor.receiveShadow=true; S.add(floor);
+
+const TL=new THREE.TextureLoader(); const tex=f=>{const t=TL.load(f+'?v=1226a'); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=8; return t;};
+const BW=1.0,BH=1.6,BD=0.6;
+const mat=(f,glow=0.22)=>{ const t=tex('faces/'+f+'.jpg'); return new THREE.MeshStandardMaterial({map:t,roughness:.88,metalness:0,emissive:glow?0xffffff:0x000000,emissiveMap:glow?t:null,emissiveIntensity:glow}); };   // glow=下向きの面は光が当たらないので自分で少し光らせる
+const kraftIn=new THREE.MeshStandardMaterial({color:0xa98559,roughness:.95,side:THREE.BackSide});
+const box=new THREE.Group(); S.add(box);
+// 本体：右・左・(上なし)・下・前・後
+const body=new THREE.Mesh(new THREE.BoxGeometry(BW,BH,BD),[mat('right'),mat('left'),new THREE.MeshBasicMaterial({visible:false}),mat('bottom',0.75),mat('front'),mat('back')]);
+body.position.y=BH/2; body.castShadow=true; body.receiveShadow=true; box.add(body);
+const inner=new THREE.Mesh(new THREE.BoxGeometry(BW-.012,BH-.012,BD-.012),kraftIn); inner.position.y=BH/2; box.add(inner);
+// ふた（うしろのふちがちょうつがい）
+const hinge=new THREE.Group(); hinge.position.set(0,BH,-BD/2); box.add(hinge);
+const lidT=tex('faces/top.jpg');
+const lid=new THREE.Mesh(new THREE.BoxGeometry(BW,0.008,BD),[kraftSide(),kraftSide(),new THREE.MeshStandardMaterial({map:lidT,roughness:.88}),new THREE.MeshStandardMaterial({color:0xa98559,roughness:.95}),kraftSide(),kraftSide()]);
+lid.position.set(0,0.004,BD/2); lid.castShadow=true; hinge.add(lid);
+function kraftSide(){return new THREE.MeshStandardMaterial({color:0xb8925f,roughness:.95});}
+// ファスナーの引き手（前の上のふち、左はし）
+const tab=new THREE.Group(); const tabM=new THREE.MeshStandardMaterial({color:0xc8a860,metalness:.85,roughness:.35});
+const tabA=new THREE.Mesh(new THREE.BoxGeometry(.05,.012,.03),tabM); const tabB=new THREE.Mesh(new THREE.BoxGeometry(.045,.09,.008),tabM); tabB.position.set(0,-.05,.012);
+tab.add(tabA,tabB); tabA.castShadow=tabB.castShadow=true; box.add(tab);
+const TAB0=new THREE.Vector3(-BW/2+.03,BH+.006,BD/2-.01);
+// 開いたあとの布テープの裂け目（暗い帯）
+const slit=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({color:0x15110e})); slit.rotation.x=-Math.PI/2; box.add(slit);
+// 中の包み（胞子しんぶん）
+const wrapG=new THREE.SphereGeometry(.3,48,32); wrapG.scale(1.25,.95,.8);
+{ const p=wrapG.attributes.position, v=new THREE.Vector3(); for(let i=0;i<p.count;i++){ v.fromBufferAttribute(p,i); const n=Math.sin(v.x*23)*Math.cos(v.y*19)*Math.sin(v.z*29)*.018; v.multiplyScalar(1+n); p.setXYZ(i,v.x,v.y,v.z);} wrapG.computeVertexNormals(); }
+const wrapT=tex('faces/wrap.jpg');
+const pouch=new THREE.Mesh(wrapG,new THREE.MeshStandardMaterial({map:wrapT,roughness:.9})); pouch.castShadow=true; S.add(pouch);
+// 出てくるキャラ（板）
+const charM=new THREE.MeshBasicMaterial({transparent:true,alphaTest:.05,side:THREE.DoubleSide,depthWrite:true});
+const charP=new THREE.Mesh(new THREE.PlaneGeometry(1,1),charM); S.add(charP);
+// 座りポーズ（ある子だけ）: 箱から座って出てくる → ファスナーをあけると立ち姿に。zy/zx0/zx1 は切り抜き画像に対するファスナーの位置、pull は引き手のある側
+let SIT={}; fetch('cut/sit.json?v=1214d').then(r=>r.json()).then(j=>SIT=j).catch(()=>{});   // cut_sit.py が書く
+const zipGap=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({color:0x0b0a08,transparent:true,depthTest:false})); zipGap.renderOrder=5; charP.add(zipGap); zipGap.visible=false;
+const pullC=document.createElement('canvas'); pullC.width=64; pullC.height=128; { const g=pullC.getContext('2d'); const gr=g.createLinearGradient(0,0,64,0); gr.addColorStop(0,'#6b5a3e'); gr.addColorStop(.5,'#e3cf9a'); gr.addColorStop(1,'#5d4b30'); g.fillStyle=gr; g.strokeStyle='#2a2016'; g.lineWidth=4;
+  g.beginPath(); g.roundRect(14,6,36,30,8); g.fill(); g.stroke(); g.beginPath(); g.roundRect(18,34,28,86,10); g.fill(); g.stroke(); g.fillStyle='#2a2016'; g.beginPath(); g.roundRect(26,70,12,38,5); g.fill(); }
+const irisM=new THREE.Mesh(new THREE.CircleGeometry(.5,40),zipGap.material); irisM.renderOrder=5; charP.add(irisM); irisM.visible=false;
+const zipPull=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(pullC),transparent:true,depthTest:false})); zipPull.renderOrder=6; charP.add(zipPull); zipPull.visible=false;
+let sitNow=false;
+function setCharTex(tg){ return loadChar(tg).then(tx=>{ charM.map=tx; charM.needsUpdate=true; charP.userData.a=tx.image.width/tx.image.height; }); }
+function zipShow(k){ const z=SIT[res.t], a=charP.userData.a||1; zipGap.visible=zipPull.visible=irisM.visible=false; if(!z) return;
+  const wob=Math.sin(performance.now()/90)*.08*(k>0&&k<1);
+  if(z.iris){ irisM.visible=k>0; const r=z.r*2*k; irisM.position.set(z.cx-.5,.5-z.cy,.01); irisM.scale.set(r,r*a,1); irisM.rotation.z=k*3; return; }   // しぼりがひらく
+  if(z.v){ const L=z.zy1-z.zy0, gh=Math.max(.001,L*k); zipGap.visible=k>0; zipGap.position.set(z.zx-.5,.5-(z.zy0+gh/2),.01); zipGap.scale.set((.02+.02*k)/a,gh,1);
+    zipPull.visible=true; zipPull.position.set(z.zx-.5+.03/a,.5-(z.zy0+gh)-.02,.02); zipPull.scale.set(.05/a,.1,1); zipPull.rotation.z=wob; return; }
+  const L=z.zx1-z.zx0, x=z.zx1-L*k;   // 引き手は右から左へ
+  zipGap.visible=k>0; const gw=Math.max(.001,L*k); zipGap.position.set((z.zx1-gw/2)-.5,.5-z.zy,.01); zipGap.scale.set(gw,.022+.02*k,1);
+  zipPull.visible=true; zipPull.position.set(x-.5,.5-z.zy-.045,.02); zipPull.scale.set(.05/a,.1,1); zipPull.rotation.z=wob; }
+const glowC=document.createElement('canvas'); glowC.width=glowC.height=256; { const g=glowC.getContext('2d'); const gr=g.createRadialGradient(128,128,0,128,128,128); gr.addColorStop(0,'rgba(255,240,180,1)'); gr.addColorStop(.35,'rgba(255,210,90,.55)'); gr.addColorStop(1,'rgba(255,200,80,0)'); g.fillStyle=gr; g.fillRect(0,0,256,256); }
+const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(glowC),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending})); S.add(glow);
+// 紙ふぶき・胞子
+const N=260; const pg=new THREE.BufferGeometry(); const pp=new Float32Array(N*3), pv=new Float32Array(N*3), pc=new Float32Array(N*3);
+pg.setAttribute('position',new THREE.BufferAttribute(pp,3)); pg.setAttribute('color',new THREE.BufferAttribute(pc,3));
+const parts=new THREE.Points(pg,new THREE.PointsMaterial({size:.035,vertexColors:true,transparent:true,depthWrite:false})); S.add(parts);
+function burst(rare){ for(let i=0;i<N;i++){ pp.set([0,BH+.25,0],i*3); const a=Math.random()*6.283, u=Math.random()*2-1, s=.6+Math.random()*1.4;
+  pv.set([Math.cos(a)*Math.sqrt(1-u*u)*s, Math.abs(u)*s*1.3+.6, Math.sin(a)*Math.sqrt(1-u*u)*s],i*3);
+  const c=rare?(Math.random()<.7?[1,.82,.25]:[1,1,.9]):(Math.random()<.5?[.77,.63,.44]:(Math.random()<.5?[.13,.11,.1]:[.23,.74,.97])); pc.set(c,i*3); }
+  pg.attributes.position.needsUpdate=pg.attributes.color.needsUpdate=true; parts.visible=true; parts.material.opacity=1; pT=0; }
+let pT=9;
+
+// ---------- 状態
+let cur=null; const getCur=()=>cur||(cur=forced||draw(), forced=null, cur);
+let st='closed', t=0, res=null, spin=true, forced=null, camGoal=null, camT=0;
+const imgCache={};
+function loadChar(tg){ return imgCache[tg]||(imgCache[tg]=new Promise(ok=>TL.load('battle/ch/'+tg+'.webp?v=1219c',tx=>{tx.colorSpace=THREE.SRGBColorSpace; ok(tx);}))); }
+function reset(){ st='closed'; t=0; hinge.rotation.x=0; tab.position.copy(TAB0); tab.rotation.set(0,0,0); slit.visible=false;
+  pouch.visible=false; charP.visible=false; zipGap.visible=zipPull.visible=irisM.visible=false; sitNow=false; glow.visible=false; parts.visible=false; card.classList.remove('show','rare','new','secret');
+  bOpen.disabled=false; bOpen.textContent='ジーッと あける'; bShake.disabled=bBack.disabled=false; }
+const card=document.getElementById('card'), bOpen=document.getElementById('bOpen');
+bOpen.onclick=()=>{ if(st==='sit'){ st='unzip'; t=0; bOpen.disabled=true; bOpen.textContent='ジーッ…'; return; }
+  if(st!=='closed'||shakeT>0||mv) return; if(!payBox()) return; res=getCur(); loadChar(res.t); if(SIT[res.t]) loadChar(res.t+'_sit'); tip.classList.remove('show'); bShake.disabled=bBack.disabled=true; st='zip'; t=0; spin=false; bOpen.disabled=true;
+  camGoal=[new THREE.Vector3(1.1,2.1,4.6),new THREE.Vector3(0,1.75,0)]; };
+document.getElementById('bAgain').onclick=()=>{ reset(); cur=null; tip.classList.remove('show');
+  if(mode==='dozen'){ const all=dz.every(x=>x.opened); if(all) newDozen(); box.visible=false; dzSel=-1; toCarton(); if(all) sealCase(); return; }
+  spin=true; camGoal=[new THREE.Vector3(1.9,1.25,3.3),new THREE.Vector3(0,0.75,0)]; };
+document.getElementById('bSpin').onclick=()=>{ spin=!spin; };
+const ov=document.getElementById('ov'); ov.onclick=()=>ov.classList.remove('show');
+document.getElementById('bDie').onclick=()=>{ ov.innerHTML='<div class="t">展開図（幅100×高さ160×奥行60mm・赤線が折り目）</div><img src="faces/dieline'+({noir:'_black',premium:'_premium',kakutei:'_k'}[edition]||'')+'.jpg">'; ov.classList.add('show'); };
+document.getElementById('dex').onclick=()=>{ const all=[...LINEUP.map(c=>[c[0],c[1],c[2].replace(/のガラクタまとい|のメタルまとい|まとい/,'')||c[2],0]),...RARE.map(c=>[c[0],c[1],c[2],1]),...NOIR.map(c=>[c[0],c[1],c[2],1])];
+  ov.innerHTML=`<div class="t">ずかん ${Object.keys(dex).length}/${DEXN}</div><div class="grid">`+all.map(([tg,no,nm,r])=>`<div class="cell ${dex[tg]?'':'no'} ${r?'r':''}"><img src="battle/ch/${tg}.webp?v=1219c"><div>${no}</div><div>${dex[tg]?nm:'？？？'}</div></div>`).join('')+'</div>'; ov.classList.add('show'); };
+
+const ease=x=>x<0?0:x>1?1:x*x*(3-2*x);
+let SR_P=0.15; let srView=false; // 1箱に その子のカード＋たまに その子のSRカード
+document.getElementById('srb').onclick=e=>{ e.stopPropagation(); srView=!srView; card.classList.toggle('srv',srView); cardFlip=false; setCardT();
+  card.querySelector('.cf').src='cards/'+(srView?'sr_':'')+res.t+'.jpg?v=1217'; e.target.textContent=srView?'ふつうのカードを見る':'SRカードを見る'; };
+function showCard(){ if(mode==='dozen'&&dzSel>=0){ dz[dzSel].opened=true; const n=dz.filter(x=>!x.opened).length; document.getElementById('bAgain').textContent=n?`つぎの箱をえらぶ（のこり${n}）`:'もう1ダース'; } else document.getElementById('bAgain').textContent='もう1箱';
+  const isNew=!dex[res.t]; dex[res.t]=(dex[res.t]||0)+1; saveDex();
+  card.querySelector('.rar').textContent=res.rar; cardFlip=false; tiltX=tiltY=0; setCardT();
+  res.sr=(res.sr!==undefined)?res.sr:Math.random()<SR_P; srView=false; card.classList.toggle('hassr',res.sr); card.classList.remove('srv'); document.getElementById('srb').textContent='SRカードを見る';
+  MS.addOwned(res.t); MS.addCards([res.t].concat(res.sr?['sr_'+res.t]:[])); document.getElementById('bAdv').onclick=()=>MS_GO('adventure.html?p='+res.t);
+  card.querySelector('.cf').src='cards/'+res.t+'.jpg?v=1217c'; card.querySelector('.cb').src='cards/_back.jpg?v=1217'; card.classList.toggle('rare',res.rare); card.classList.toggle('secret',res.t.startsWith('black')); card.classList.toggle('new',isNew); card.classList.add('show'); }
+
+
+// ---------- カード：タップで裏返す・ドラッグで少しかたむく
+let cardFlip=false, tiltX=0, tiltY=0, cdown=null; const flipEl=document.getElementById('flip'), cin=flipEl.querySelector('.in');
+function setCardT(){ cin.style.transform=`rotateX(${tiltX}deg) rotateY(${(cardFlip?180:0)+tiltY}deg)`; }
+flipEl.addEventListener('pointerdown',e=>{ cdown=[e.clientX,e.clientY]; cin.style.transition='transform .12s'; });
+flipEl.addEventListener('pointermove',e=>{ const r=flipEl.getBoundingClientRect(); const px=(e.clientX-r.left)/r.width-.5, py=(e.clientY-r.top)/r.height-.5; tiltY=px*24; tiltX=-py*20; setCardT(); });
+flipEl.addEventListener('pointerleave',()=>{ tiltX=tiltY=0; cin.style.transition=''; setCardT(); });
+flipEl.addEventListener('pointerup',e=>{ cin.style.transition=''; if(cdown&&Math.hypot(e.clientX-cdown[0],e.clientY-cdown[1])<10){ cardFlip=!cardFlip; card.querySelector('.tip2').textContent=cardFlip?'タップでおもてにもどす':'タップでうらがえす'; } cdown=null; setCardT(); });
+
+// ---------- ふる（中身のヒント）
+const MAT={kaiju:'metal',dragon:'metal',armor:'metal',iron:'metal',pinkbear2:'metal',blackdragon:'metal',blackpinkbear2:'metal',blackjunk:'mix',goldkaiju:'metal',silverdragon:'metal',golddragon:'metal',junk:'mix',glove:'mix',egg:'mix'};
+const WT={metal:[.7,.2,.1],mix:[.2,.6,.2],plush:[.08,.22,.7]}, SD={metal:[.65,.25,.1],mix:[.25,.55,.2],plush:[.08,.25,.67]};
+const pickW=w=>{ let r=Math.random(); for(let i=0;i<w.length;i++){ if(r<w[i]) return i; r-=w[i]; } return w.length-1; };
+const W_TXT=['ずっしり…ちょっと重いかも…','ふつうの重さ…かな？','ふわっ…ちょっと軽いかも…'], W_N=['重','ふつう','軽'];
+const S_TXT=['ガチャガチャ！ 音が大きい','コトコト…小さく鳴った','音はほとんどしない…'], S_N=['大','小','静'];
+const tip=document.getElementById('tip'), bShake=document.getElementById('bShake'), bBack=document.getElementById('bBack'), bMode=document.getElementById('bMode');
+let shakeT=0, shakeH=null, AC=null;
+function sfx(h){ try{ AC=AC||new (window.AudioContext||window.webkitAudioContext)(); const T0=AC.currentTime;
+  const noise=(t0,dur,freq,q,gain)=>{ const n=AC.createBufferSource(), b=AC.createBuffer(1,Math.ceil(AC.sampleRate*dur),AC.sampleRate), d=b.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,2);
+    n.buffer=b; const f=AC.createBiquadFilter(); f.type='bandpass'; f.frequency.value=freq; f.Q.value=q; const g=AC.createGain(); g.gain.value=gain; n.connect(f).connect(g).connect(AC.destination); n.start(T0+t0); };
+  for(let k=0;k<6;k++){ const t0=k*.14+Math.random()*.03;
+    if(h.w===0) noise(t0,.09,160,1.2,1.6);   // 重い：ドスッ
+    if(h.w===2) noise(t0,.06,700,.6,.25);    // 軽い：ふわっ
+    if(h.w===1) noise(t0,.07,380,1,.7);
+    if(h.s===0) noise(t0+.02,.07,2600,3,1.1); // ガチャガチャ
+    if(h.s===1) noise(t0+.02,.04,1500,4,.35); }
+  if(h.rare){ [2637,3951].forEach((fq,i)=>{ const o=AC.createOscillator(), g=AC.createGain(); o.frequency.value=fq; g.gain.setValueAtTime(.0001,T0+.9); g.gain.exponentialRampToValueAtTime(.18/(i+1),T0+.92); g.gain.exponentialRampToValueAtTime(.0001,T0+1.9); o.connect(g).connect(AC.destination); o.start(T0+.9); o.stop(T0+2); }); }
+}catch(e){} }
+function doShake(){ if(st!=='closed'||shakeT>0||mv) return; const r=getCur(), cl=MAT[r.t]||'plush';
+  shakeH={w:pickW(WT[cl]), s:pickW(SD[cl]), rare:Math.random()<(r.rare?.5:.04)}; shakeT=1.0; spin=false; tip.classList.remove('show'); sfx(shakeH);
+  if(navigator.vibrate) navigator.vibrate(shakeH.w===0?[70,50,70,50,70,50,70]:shakeH.w===2?[18,90,18,90,18]:[35,70,35,70,35]); }
+function showHint(){ const h=shakeH; tip.innerHTML=`${W_TXT[h.w]}<br>${S_TXT[h.s]}${h.rare?'<br>✨ チリーン…と高い音がした？':''}<small>ヒントはあくまで気のせいかも…何回でもふれます</small>`; tip.classList.add('show');
+  if(mode==='dozen'&&dzSel>=0){ dz[dzSel].note=W_N[h.w]+'・'+S_N[h.s]+(h.rare?'・キラ':''); } }
+bShake.onclick=doShake;
+
+// ---------- 1ダース（12個入り）
+let mode='single', dz=[], dzSel=-1, mv=null;   // mv=箱の出し入れアニメ
+const K=.3, MW=BW*K, MH=BH*K, MD=BD*K, GAP=.035;
+const carton=new THREE.Group(); carton.visible=false; S.add(carton);
+const kraftM=new THREE.MeshStandardMaterial({color:0xb8925f,roughness:.95});
+const dfT=tex('faces/dozen_front.jpg'), dhT=tex('faces/dozen_header.jpg');
+const CW=4*(MW+GAP)+.06, CD=3*(MD+GAP)+.06;
+const addC=(geo,m,x,y,z)=>{ const o=new THREE.Mesh(geo,m); o.position.set(x,y,z); o.castShadow=o.receiveShadow=true; carton.add(o); return o; };
+addC(new THREE.BoxGeometry(CW,.02,CD),kraftM,0,.01,0);
+addC(new THREE.BoxGeometry(CW,.3,.015),[kraftM,kraftM,kraftM,kraftM,new THREE.MeshStandardMaterial({map:dfT,roughness:.9}),kraftM],0,.15,CD/2);
+addC(new THREE.BoxGeometry(.015,.36,CD),kraftM,-CW/2,.18,0); addC(new THREE.BoxGeometry(.015,.36,CD),kraftM,CW/2,.18,0);
+addC(new THREE.BoxGeometry(CW,.8,.015),[kraftM,kraftM,kraftM,kraftM,new THREE.MeshStandardMaterial({map:dhT,roughness:.9}),kraftM],0,.62,-CD/2);
+addC(new THREE.BoxGeometry(CW,.24,.015),kraftM,0,.11,-CD/2);
+const STEP=.07; for(let r=1;r<3;r++) addC(new THREE.BoxGeometry(CW-.03,STEP*r,MD+GAP),kraftM,0,.02+STEP*r/2,(1-r)*(MD+GAP));
+const lidTop=lid.material[2], miniMats=[body.material[0],body.material[1],lidTop,body.material[3],body.material[4],body.material[5]];
+const minis=[], notes=[];
+const slotPos=i=>{ const c=i%4, r=Math.floor(i/4); return new THREE.Vector3((c-1.5)*(MW+GAP),.02+STEP*r+MH/2,(1-r)*(MD+GAP)); };
+for(let i=0;i<12;i++){ const m=new THREE.Mesh(new THREE.BoxGeometry(BW,BH,BD),miniMats); m.scale.setScalar(K); m.position.copy(slotPos(i)); m.rotation.y=(Math.random()-.5)*.08; m.castShadow=m.receiveShadow=true; m.userData.i=i; carton.add(m); minis.push(m);
+  const cv=document.createElement('canvas'); cv.width=256; cv.height=96; const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),transparent:true,depthTest:false})); sp.scale.set(.3,.11,1); sp.position.copy(slotPos(i)).add(new THREE.Vector3(0,MH/2+.08,0)); sp.visible=false; sp.userData.cv=cv; carton.add(sp); notes.push(sp); }
+function drawNote(i){ const sp=notes[i], d=dz[i]; sp.visible=!!d.note&&!d.opened&&dzSel!==i; if(!sp.visible) return; const g=sp.userData.cv.getContext('2d'); g.clearRect(0,0,256,96);
+  g.fillStyle='#fbf6ec'; g.strokeStyle='#2a221c'; g.lineWidth=6; g.beginPath(); g.roundRect(6,6,244,70,18); g.fill(); g.stroke(); g.beginPath(); g.moveTo(110,74); g.lineTo(128,92); g.lineTo(146,74); g.fill();
+  g.fillStyle='#2a221c'; g.font='bold 40px sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(d.note,128,42); sp.material.map.needsUpdate=true; }
+function newDozen(){ const pool=LINEUP.slice().sort(()=>Math.random()-.5).slice(0,12);   // ダブりなし12種、たまにレアに入れかわる（レアも1ダースに同じ子は1体まで）
+  const usedR=new Set();
+  dz=pool.map(c=>{ let r=null; let x=Math.random(); for(const q of RARE){ if(x<q[4]){ if(!usedR.has(q[0])){ usedR.add(q[0]); r={t:q[0],no:q[1],nm:q[2],rar:q[3],rare:true}; } break; } x-=q[4]; }
+    return {res:r||{t:c[0],no:c[1],nm:c[2],rar:'ノーマル',rare:false}, opened:false, note:''}; });
+  minis.forEach((m,i)=>{ m.visible=true; m.position.copy(slotPos(i)); m.scale.setScalar(K); }); notes.forEach((s,i)=>drawNote(i)); }
+function cartonCam(){ const f=innerWidth/innerHeight<.8?1.8:1.05; return [new THREE.Vector3(0,.42+1.1*f,2.45*f),new THREE.Vector3(0,.42,0)]; }
+function toCarton(){ camGoal=cartonCam(); hint.textContent='ほしい箱をタップして取り出そう（ふって中身を予想できます）';
+  minis.forEach((m,i)=>{ m.visible=!dz[i].opened && i!==dzSel; drawNote(i); }); setBtns(); }
+function setBtns(){ const inBox=mode==='single'||dzSel>=0; bOpen.hidden=bShake.hidden=bSpin.hidden=!inBox; bBack.hidden=!(mode==='dozen'&&dzSel>=0);
+  const bB=document.getElementById('bBulk'); if(!bB) return; const left=mode==='dozen'?dz.filter(x=>!x.opened).length:0;
+  bB.hidden=mode==='dozen'?(dzSel>=0||!left):false; bB.textContent=mode==='dozen'?`のこり${left}個 まとめ買い`:'まとめ買い'; }
+// ---------- まとめ買い（1ダースはのこり全部、1個ずつは 3・5・10箱）。お金は payMany、もらったものは gotMany（アプリ版で差しかえ）
+function payMany(n){ const p=PRICE[edition]*n; if(!MS.spend(p)){ MS.toast('お金が足りません（'+MS.yen(p)+'）<br>バトルで勝つと お金がもらえます'); return false; } MS.toast('- '+MS.yen(p),1400); return true; }
+function gotMany(list){ list.forEach(r=>{ MS.addOwned(r.t); MS.addCards([r.t].concat(r.sr?['sr_'+r.t]:[])); }); }
+function bulkShow(list){ list.forEach(r=>{ r.sr=Math.random()<SR_P; r.isNew=!dex[r.t]; dex[r.t]=(dex[r.t]||0)+1; }); saveDex(); gotMany(list);
+  document.getElementById('dex').textContent='ずかん '+Object.keys(dex).length+'/'+DEXN;
+  // 2026-12-19 ユーザー「いきなり結果に飛ばず、開ける演出→1つずつ」：箱がゆれて開く → 1体ずつ。さいごに一覧
+  RVQ={list,k:0}; ov.classList.add('rv'); rvShow(); ov.classList.add('show'); }
+let RVQ=null;
+function rvSum(){ const list=RVQ.list; RVQ=null; ov.classList.remove('rv');
+  ov.innerHTML=`<div class="t">まとめて あけた！ ${list.length}箱</div><div class="grid">`+list.map(r=>`<div class="cell ${r.rare?'r':''}"><img src="battle/ch/${r.t}.webp?v=1219c"><div>${r.no}</div><div>${r.nm}</div><div style="color:#b8860b">${r.rare?r.rar:''}${r.sr?' SRカード':''}</div></div>`).join('')+'</div><div class="t" style="font-size:13px">タップで とじる</div>'; }
+function rvShow(){ const r=RVQ.list[RVQ.k], n=RVQ.list.length;
+  ov.innerHTML=`<div class="rvw"><div class="rvc">${RVQ.k+1} / ${n}</div><div class="rvbox"><img src="faces/front.jpg" alt=""></div><div class="rvch ${r.rare?'r':''}"><img src="battle/ch/${r.t}.webp?v=1219c" alt="">${r.isNew?'<b class="rvn">NEW</b>':''}<div class="rvt">${r.no}　${r.nm}</div><div class="rvr">${r.rare?r.rar:'ノーマル'}${r.sr?'・SRカードつき！':''}</div></div><div class="rvh">${RVQ.k<n-1?'タップで次の箱':'タップで一覧へ'}</div><button class="b rvs">スキップ</button></div>`;
+  if(r.rare) setTimeout(()=>{ try{ beepRare&&beepRare(); }catch(e){} },900); }
+ov.addEventListener('click',ev=>{ if(!RVQ) return; ev.stopImmediatePropagation(); if(ev.target.closest('.rvs')){ rvSum(); return; } if(RVQ.k<RVQ.list.length-1){ RVQ.k++; rvShow(); } else rvSum(); }, true);
+document.getElementById('bBulk').onclick=()=>{ if(st!=='closed'||mv||shakeT>0) return;
+  if(mode==='dozen'){ if(dzSel>=0) return; const n=dz.filter(x=>!x.opened).length; if(!n) return;
+    ov.innerHTML='<div class="t">まとめ買い：ほしい箱をタップ（ふったメモつき）</div><div class="grid">'+dz.map((x,i)=>x.opened?'':`<div class="cell dzs" data-i="${i}"><img src="faces/front.jpg"><div>${i+1}ばん</div><div>${x.note||'　'}</div></div>`).join('')+`</div><div style="display:flex;gap:8px"><button class="b main dzgo" data-go="sel">えらんだ箱を買う</button><button class="b dzgo" data-go="all">のこり全部（${n}個）</button></div><div class="t" style="font-size:13px">外をタップで やめる</div>`;
+    ov.classList.add('show'); return; }
+  ov.innerHTML='<div class="t">まとめ買い（'+ED[edition][0]+'）</div><div class="eds">'+[3,5,10].map(n=>`<div class="ed bulkn" data-n="${n}"><b>${n}箱</b><span>${typeof PRICE!=='undefined'?MS.yen(PRICE[edition]*n):''}</span></div>`).join('')+'</div><div class="t" style="font-size:13px">外をタップで やめる</div>';
+  ov.classList.add('show'); };
+function dozenBuy(idx){ if(!idx.length||!payMany(idx.length)) return; const list=idx.map(i=>{ dz[i].opened=true; return dz[i].res; });
+  if(dz.every(x=>x.opened)){ minis.forEach(m=>m.visible=false); notes.forEach(n=>n.visible=false); bulkShow(list); newDozen(); sealCase(); } else { bulkShow(list); if(caseSt==='gone') toCarton(); else setBtns(); } }
+ov.addEventListener('click',ev=>{ const c=ev.target.closest('.dzs'), go=ev.target.closest('.dzgo'); if(!c&&!go) return; ev.stopImmediatePropagation();
+  if(c){ c.classList.toggle('on'); const k=ov.querySelectorAll('.dzs.on').length; ov.querySelector('[data-go="sel"]').textContent=k?`えらんだ${k}個を買う`+(typeof PRICE!=='undefined'?'（'+MS.yen(PRICE[edition]*k)+'）':''):'えらんだ箱を買う'; return; }
+  const idx=go.dataset.go==='all'?dz.map((x,i)=>x.opened?-1:i).filter(i=>i>=0):[...ov.querySelectorAll('.dzs.on')].map(e=>+e.dataset.i);
+  if(!idx.length) return; ov.classList.remove('show'); setTimeout(()=>dozenBuy(idx),50); }, true);
+ov.addEventListener('click',ev=>{ const el=ev.target.closest('.bulkn'); if(!el) return; ev.stopImmediatePropagation(); ov.classList.remove('show'); const n=+el.dataset.n; if(!payMany(n)) return;
+  setTimeout(()=>bulkShow(Array.from({length:n},()=>draw())),50); }, true);
+const hint=document.getElementById('hint'), bSpin=document.getElementById('bSpin');
+bMode.onclick=()=>{ if(st!=='closed'||mv) return; tip.classList.remove('show'); reset(); cur=null;
+  if(mode==='single'){ mode='dozen'; bMode.textContent='1個ずつ'; newDozen(); carton.visible=true; carton.position.set(0,0,0); box.visible=false; dzSel=-1; toCarton(); sealCase(); bEd.hidden=true; }
+  else { mode='single'; bMode.textContent='1ダース'; carton.visible=false; shipG.visible=false; caseSt='gone'; bCut.hidden=true; box.visible=true; box.position.set(0,0,0); box.scale.setScalar(1); dzSel=-1; spin=true; hint.textContent='ドラッグで箱を回して6面を見られます'; camGoal=[new THREE.Vector3(1.9,1.25,3.3),new THREE.Vector3(0,0.75,0)]; setBtns(); bEd.hidden=false; } };
+// えらぶ：carton の箱 → 手前の大きい箱へ
+function pickBox(i){ if(mv||dzSel>=0) return; dzSel=i; cur=dz[i].res; reset(); minis[i].visible=false; notes[i].visible=false;
+  const from=slotPos(i); box.visible=true; box.rotation.set(0,0,0); mv={t:0,dir:1,i,from}; spin=false; setBtns(); bOpen.disabled=bShake.disabled=true;
+  camGoal=[new THREE.Vector3(1.9,1.25,3.3),new THREE.Vector3(0,0.75,0)]; hint.textContent='ふってみる？ それとも ジーッと あける？'; }
+bBack.onclick=()=>{ if(mv||st!=='closed'||shakeT>0) return; tip.classList.remove('show'); mv={t:0,dir:-1,i:dzSel,from:slotPos(dzSel)}; bOpen.disabled=bShake.disabled=bBack.disabled=true; camGoal=cartonCam(); };
+const BOXPOS=new THREE.Vector3(0,0,0), CARTON_BACK=new THREE.Vector3(0,0,-2.4);
+function dozenFrame(dt){
+  if(shakeT>0){ shakeT-=dt; const a=Math.max(0,shakeT); box.position.x=Math.sin(a*48)*.06*Math.min(1,a*3); box.rotation.z=Math.sin(a*41)*.1*Math.min(1,a*3); if(shakeT<=0){ box.position.x=0; box.rotation.z=0; showHint(); } }
+  if(mode!=='dozen') return;
+  // carton は箱を出しているあいだ奥へ
+  const goal=dzSel>=0?CARTON_BACK:new THREE.Vector3(); carton.position.lerp(goal,Math.min(1,dt*4));
+  if(mv){ mv.t+=dt/0.7; const k=ease(Math.min(1,mv.t)), e=mv.dir>0?k:1-k;
+    const from=mv.from.clone().add(carton.position); box.position.lerpVectors(from.setY(from.y-MH/2),BOXPOS,e); box.position.y+=Math.sin(e*Math.PI)*.5; box.scale.setScalar(K+(1-K)*e);
+    if(mv.t>=1){ if(mv.dir<0){ box.visible=false; const i=mv.i; dzSel=-1; mv=null; toCarton(); } else { mv=null; box.position.copy(BOXPOS); box.scale.setScalar(1); bOpen.disabled=bShake.disabled=bBack.disabled=false; } } }
+}
+// carton の箱をタップ
+const ray=new THREE.Raycaster(), pt=new THREE.Vector2(); let pdown=null;
+R.domElement.addEventListener('pointerdown',e=>{ pdown=[e.clientX,e.clientY]; });
+R.domElement.addEventListener('pointerup',e=>{ if(st!=='sit'||!pdown||Math.hypot(e.clientX-pdown[0],e.clientY-pdown[1])>8) return; const m=new THREE.Vector2(e.clientX/innerWidth*2-1,-e.clientY/innerHeight*2+1), rc=new THREE.Raycaster(); rc.setFromCamera(m,cam); if(rc.intersectObject(charP,false).length) bOpen.onclick(); });
+R.domElement.addEventListener('pointerup',e=>{ if(!pdown||mode!=='dozen'||dzSel>=0||caseSt!=='gone') return; const m=Math.hypot(e.clientX-pdown[0],e.clientY-pdown[1]); pdown=null; if(m>8) return;
+  pt.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1); ray.setFromCamera(pt,cam); const h=ray.intersectObjects(minis.filter(x=>x.visible)); if(h.length) pickBox(h[0].object.userData.i); });
+setBtns();
+
+
+// ===== 1ダースの外箱（輸送用ダンボール）: 開封前 → テープを切る → フタ → 壁がひらく → 中の台紙箱 =====
+const XW=CW+.06, XD=CD+.06, XH=1.12, XT=.014;
+const shipG=new THREE.Group(); shipG.visible=false; S.add(shipG);
+const sTex=(f,rot)=>{ const t=tex('faces/'+f+'.jpg'); if(rot){ t.center.set(.5,.5); t.rotation=Math.PI; } return t; };
+const sM=(f,rot)=>new THREE.MeshStandardMaterial({map:sTex(f,rot),roughness:.95,emissive:0xffffff,emissiveMap:null,emissiveIntensity:0});
+const cbM=new THREE.MeshStandardMaterial({color:0xac8052,roughness:.95}), cbIn=new THREE.MeshStandardMaterial({color:0xc6a072,roughness:.95});
+const longM=sM('ship_long'), shortM=sM('ship_short'), flapM=sM('ship_flap'), flapM2=sM('ship_flap',true);
+const tapeT=tex('faces/ship_tape.jpg'); tapeT.wrapS=THREE.RepeatWrapping; tapeT.repeat.set(XW/1.46,1);
+const tapeM=new THREE.MeshStandardMaterial({map:tapeT,roughness:.35,metalness:.05}), tapeDark=new THREE.MeshStandardMaterial({color:0x1a1818,roughness:.35});
+const sh=(geo,m,par,x,y,z)=>{ const o=new THREE.Mesh(geo,m); o.position.set(x,y,z); o.castShadow=o.receiveShadow=true; par.add(o); return o; };
+const piv=(par,x,y,z)=>{ const g=new THREE.Group(); g.position.set(x,y,z); par.add(g); return g; };
+sh(new THREE.BoxGeometry(XW,XT,XD),cbM,shipG,0,XT/2,0);
+const wF=piv(shipG,0,0,XD/2), wB=piv(shipG,0,0,-XD/2), wL=piv(shipG,-XW/2,0,0), wR=piv(shipG,XW/2,0,0);
+sh(new THREE.BoxGeometry(XW,XH,XT),[cbM,cbM,cbM,cbM,longM,cbIn],wF,0,XH/2,-XT/2);
+sh(new THREE.BoxGeometry(XW,XH,XT),[cbM,cbM,cbM,cbM,cbIn,longM],wB,0,XH/2,XT/2);
+sh(new THREE.BoxGeometry(XT,XH,XD-2*XT),[cbIn,shortM,cbM,cbM,cbM,cbM],wL,XT/2,XH/2,0);
+sh(new THREE.BoxGeometry(XT,XH,XD-2*XT),[shortM,cbIn,cbM,cbM,cbM,cbM],wR,-XT/2,XH/2,0);
+// フタ：長いフタ（上）2枚、短いフタ（下）2枚
+const fF=piv(wF,0,XH,-XT/2), fB=piv(wB,0,XH,XT/2), fL=piv(wL,XT/2,XH,0), fR=piv(wR,-XT/2,XH,0);
+sh(new THREE.BoxGeometry(XW,XT,XD/2),[cbM,cbM,flapM2,cbIn,cbM,cbM],fF,0,XT*1.5,-XD/4);
+sh(new THREE.BoxGeometry(XW,XT,XD/2),[cbM,cbM,flapM,cbIn,cbM,cbM],fB,0,XT*1.5,XD/4);
+sh(new THREE.BoxGeometry(.28,XT,XD-2*XT-.01),cbIn,fL,.14,XT/2,0); sh(new THREE.BoxGeometry(.28,XT,XD-2*XT-.01),cbIn,fR,-.14,XT/2,0);
+// テープ（まん中で2つに分かれる＝切ると左右のフタについていく）
+sh(new THREE.BoxGeometry(XW+.002,.003,.04),tapeM,fF,0,XT*2+.0015,-XD/2+.02); sh(new THREE.BoxGeometry(XW+.002,.003,.04),tapeM,fB,0,XT*2+.0015,XD/2-.02);
+sh(new THREE.BoxGeometry(.003,.16,.08),tapeDark,wL,-.0015,XH-.08,0); sh(new THREE.BoxGeometry(.003,.16,.08),tapeDark,wR,.0015,XH-.08,0);
+// カッター
+const cutter=new THREE.Group(); shipG.add(cutter); cutter.visible=false;
+sh(new THREE.BoxGeometry(.16,.035,.05),new THREE.MeshStandardMaterial({color:0xf2c230,roughness:.4}),cutter,-.08,.03,0);
+sh(new THREE.BoxGeometry(.06,.012,.03),new THREE.MeshStandardMaterial({color:0xdadde0,metalness:.9,roughness:.2}),cutter,.02,.008,0);
+const cutLine=sh(new THREE.BoxGeometry(1,.004,.006),new THREE.MeshBasicMaterial({color:0x0a0808}),shipG,0,XH+XT*2+.004,0); cutLine.visible=false;
+let caseSt='gone', caseT=0;
+const bCut=document.createElement('button'); bCut.className='b main'; bCut.textContent='テープを切って あける'; bCut.hidden=true; document.getElementById('bar').prepend(bCut);
+function shipCam(){ const f=innerWidth/innerHeight<.8?1.75:1.05; return [new THREE.Vector3(1.55*f,1.35*f,2.6*f),new THREE.Vector3(0,.5,0)]; }
+function sealCase(){ caseSt='sealed'; caseT=0; shipG.visible=true; shipG.position.set(0,0,0); shipG.scale.setScalar(1);
+  wF.rotation.set(0,0,0); wB.rotation.set(0,0,0); wL.rotation.set(0,0,0); wR.rotation.set(0,0,0); fF.rotation.set(0,0,0); fB.rotation.set(0,0,0); fL.rotation.set(0,0,0); fR.rotation.set(0,0,0);
+  cutter.visible=false; cutLine.visible=false; notes.forEach(n=>n.visible=false);
+  camGoal=shipCam(); hint.textContent='まだ開けてないダンボール。ドラッグで回して見られます'; bCut.hidden=false; bCut.disabled=false; setBtns(); }
+bCut.onclick=()=>{ if(caseSt!=='sealed') return; caseSt='open'; caseT=0; bCut.disabled=true; cutter.visible=true; hint.textContent='シャーッ…'; beepCut(); };
+function beepCut(){ try{ AC=AC||new (window.AudioContext||window.webkitAudioContext)(); const n=AC.sampleRate*1.1, b=AC.createBuffer(1,n,AC.sampleRate), d=b.getChannelData(0);
+  for(let i=0;i<n;i++) d[i]=(Math.random()*2-1)*.25*Math.sin(Math.PI*i/n); const s=AC.createBufferSource(); s.buffer=b; const f=AC.createBiquadFilter(); f.type='highpass'; f.frequency.value=2200; s.connect(f); f.connect(AC.destination); s.start(); }catch(e){} }
+const seg=(t,a,b)=>ease(Math.min(1,Math.max(0,(t-a)/(b-a))));
+function caseFrame(dt){
+  if(caseSt!=='open') return; caseT+=dt; const t=caseT;
+  // 1) テープを切る 0〜1.2
+  const c=seg(t,0,1.2), x=-XW/2-.05+(XW+.1)*c; cutter.position.set(x,XH+XT*2+.02,0); cutter.rotation.y=-.2;
+  cutLine.visible=c>0; cutLine.scale.x=Math.max(.001,(XW+.1)*c); cutLine.position.x=-XW/2-.05+(XW+.1)*c/2;
+  if(t>1.3) cutter.visible=false, cutLine.visible=false;
+  // 2) 長いフタ 1.3〜2.1、3) 短いフタ 2.0〜2.6
+  const a=seg(t,1.3,2.1); fF.rotation.x=Math.PI*1.12*a; fB.rotation.x=-Math.PI*1.12*a;
+  const b2=seg(t,2.0,2.6); fL.rotation.z=Math.PI*1.1*b2; fR.rotation.z=-Math.PI*1.1*b2;
+  // 4) 壁が外へたおれる 2.8〜3.7
+  const w=seg(t,2.8,3.7); wF.rotation.x=Math.PI/2*w; wB.rotation.x=-Math.PI/2*w; wL.rotation.z=Math.PI/2*w; wR.rotation.z=-Math.PI/2*w;
+  if(t>2.8&&!caseT_cam){ caseT_cam=true; camGoal=cartonCam(); }
+  // 5) すっと消える 3.9〜4.5
+  const g=seg(t,3.9,4.5); shipG.position.y=-.02*g; shipG.scale.set(1+g*.15,1,1+g*.15); shipG.children.forEach(o=>{});
+  if(t>4.5){ shipG.visible=false; caseSt='gone'; caseT_cam=false; bCut.hidden=true; toCarton(); hint.textContent='12個の箱が出てきた！ ほしい箱をタップしよう'; }
+}
+let caseT_cam=false;
+
+let last=performance.now(); reset();
+function frame(now){ const dt=Math.min(.05,(now-last)/1000); last=now; t+=dt;
+  if(spin && st==='closed' && shakeT<=0 && !mv) box.rotation.y+=dt*.35;
+  dozenFrame(dt); caseFrame(dt);
+  if(st!=='closed' && st!=='done' && st!=='sit'){ box.rotation.y+=(Math.atan2(Math.sin(-box.rotation.y),Math.cos(-box.rotation.y)))*Math.min(1,dt*4)+0; }
+  if(st==='zip'){ const k=ease(t/1.3); tab.position.set(TAB0.x+(BW-.06)*k,TAB0.y,TAB0.z); tab.rotation.z=Math.sin(t*30)*.05;
+    slit.visible=true; slit.scale.set((BW-.06)*k+.001,.02,1); slit.position.set(-BW/2+.03+(BW-.06)*k/2,BH+.0105,BD/2-.03);
+    if(t>1.4){ st='lid'; t=0; } }
+  else if(st==='lid'){ hinge.rotation.x=-ease(t/0.9)*2.0; if(t>1.0){ st='rise'; t=0; pouch.visible=true; } }
+  if(st==='rise'||st==='wobble'){ const k=ease(t/1.0); pouch.position.set(0,BH-.22+k*.62,0); pouch.rotation.set(0,t*1.2,0);
+    if(st==='rise'&&t>1.0){ st='wobble'; t=0; }
+    if(st==='wobble'){ const w=Math.min(1,t/1.2); pouch.position.set(0,BH+.4,0); pouch.rotation.z=Math.sin(t*22)*.12*w; pouch.scale.setScalar(1+Math.sin(t*14)*.04*w);
+      if(t>1.3){ st='pop'; t=0; pouch.visible=false; burst(res.rare); charM.map=null; sitNow=!!SIT[res.t]; setCharTex(res.t+(sitNow?'_sit':'')); } } }
+  if(st==='pop'||st==='done'||st==='sit'||st==='unzip'||st==='stand'){ const a=charP.userData.a||.8, h=sitNow?.9:1.05; charP.visible=!!charM.map; const k=st==='pop'?ease(t/.6):1;
+    let sq=1; if(st==='stand'){ sq=t<.25?1-.45*ease(t/.25):1-.45*(1-ease((t-.25)/.45)); }   // ぎゅっとつぶれて ぽん
+    charP.scale.set(h*a*(.3+.7*k)*(2-sq),h*(.3+.7*k)*sq,1); charP.position.set(0,BH+.15+h/2*(.3+.7*k)*sq+Math.sin(t*2)*.02,0); charP.lookAt(cam.position.x,charP.position.y,cam.position.z);
+    glow.visible=true; glow.position.copy(charP.position).add(new THREE.Vector3().subVectors(charP.position,cam.position).setY(0).normalize().multiplyScalar(.35)); const gs=(res.rare?2.6:1.5)*(k)*(1+Math.sin(t*3)*.05); glow.scale.set(gs,gs,1); glow.material.opacity=res.rare?.8:.35;
+    if(st==='pop'&&t>1.0){ if(sitNow&&charM.map){ st='sit'; t=0; zipShow(0); bOpen.disabled=false; bOpen.textContent=SIT[res.t]&&SIT[res.t].iris?'しぼりを ひらく':'ファスナーを あける'; } else { st='done'; showCard(); } }
+    if(st==='sit') zipShow(0);
+    if(st==='unzip'){ zipShow(ease(Math.min(1,t/1.0))); if(t>1.15){ st='stand'; t=0; } }
+    if(st==='stand'){ if(t>=.25&&sitNow){ sitNow=false; zipGap.visible=zipPull.visible=irisM.visible=false; burst(res.rare); setCharTex(res.t); } if(t>.75){ st='done'; t=0; showCard(); } } }
+  if(parts.visible){ pT+=dt; for(let i=0;i<N;i++){ pv[i*3+1]-=dt*2.2; pp[i*3]+=pv[i*3]*dt; pp[i*3+1]+=pv[i*3+1]*dt; pp[i*3+2]+=pv[i*3+2]*dt; }
+    pg.attributes.position.needsUpdate=true; parts.material.opacity=Math.max(0,1-pT/2.2); if(pT>2.3) parts.visible=false; }
+  if(camGoal){ camT+=dt; const k=Math.min(1,dt*2.5); cam.position.lerp(camGoal[0],k); ctl.target.lerp(camGoal[1],k); if(camT>2){ camGoal=null; camT=0; } }
+  ctl.update(); R.render(S,cam); requestAnimationFrame(frame); }
+requestAnimationFrame(frame);
+addEventListener('resize',()=>{ cam.aspect=innerWidth/innerHeight; cam.updateProjectionMatrix(); R.setSize(innerWidth,innerHeight); });
+// 通常版／漆黒版の切りかえ（箱の6面・ふた・包み紙・展開図・出る子）
+const bEd=document.getElementById('bEd'); const FACE_IDX={0:'right',1:'left',3:'bottom',4:'front',5:'back'};
+const edTex={}; const getT=f=>edTex[f]||(edTex[f]=tex('faces/'+f+'.jpg'));
+const ED={normal:['通常版','¥5,980','全14種＋レア（ランダム）'],kakutei:['確定版','¥27,800','表紙の子が かならず入っている'],noir:['漆黒版','¥119,800','漆黒の4種（ランダム）'],premium:['プレミア版','¥1,198,000','金・銀の3種だけ・レア確定']};
+function setEdition(e,tg){ edition=e; if(tg) edTag=tg; const sx={noir:'_black',premium:'_premium'}[e]||'';
+  const name=i=>{ const f=FACE_IDX[i]; if(e==='kakutei') return f==='front'?'front_k_'+edTag:(f==='back'||f==='right')?f+'_k':f; return f+sx; };
+  for(const i in FACE_IDX){ const m=body.material[i], t=getT(name(i)); m.map=t; if(m.emissiveMap) m.emissiveMap=t; m.needsUpdate=true; }
+  lidTop.map=getT('top'+sx); lidTop.needsUpdate=true; pouch.material.map=getT('wrap'+sx); pouch.material.needsUpdate=true;
+  bMode.hidden=e!=='normal';
+  const c=e==='kakutei'?LINEUP.find(x=>x[0]===edTag):null;
+  document.querySelector('#top span').textContent=ED[e][0]+' '+ED[e][1]+'（'+(c?c[2]+' 確定':ED[e][2])+'）'; }
+bEd.onclick=()=>{ if(st!=='closed'||mv||mode!=='single') return;
+  ov.innerHTML='<div class="t">版をえらぶ</div><div class="eds">'+Object.entries(ED).map(([k,v])=>`<div class="ed ${k===edition?'on':''}" data-e="${k}"><b>${v[0]}</b><span>${v[1]}</span><small>${v[2]}</small></div>`).join('')+'</div>'
+    +'<div class="t" style="margin-top:14px">確定版の表紙をえらぶ</div><div class="grid">'+LINEUP.map(c=>`<div class="cell ed" data-e="kakutei" data-t="${c[0]}"><img src="battle/ch/${c[0]}.webp?v=1219c"><div>${c[1]}</div><div>${c[2]}</div></div>`).join('')+'</div>';
+  ov.classList.add('show'); };
+ov.addEventListener('click',ev=>{ const el=ev.target.closest('.ed'); if(!el) return; tip.classList.remove('show'); reset(); cur=null; setEdition(el.dataset.e,el.dataset.t); spin=true; });
+{ const q=new URLSearchParams(MS_Q).get('ed'); setEdition(ED[q]?q:'normal'); if(q==='kakutei') setTimeout(()=>bEd.onclick(),300); else if(edition==='normal') bMode.onclick(); }
+window.__dbg={get st(){return st}, open:()=>bOpen.onclick(), sr:()=>{SR_P=1}, force:(tg)=>{ const r=RARE.find(x=>x[0]===tg)||NOIR.map(c=>[c[0],c[1],c[2],'漆黒 NOIR']).find(x=>x[0]===tg); forced=r?{t:r[0],no:r[1],nm:r[2],rar:r[3],rare:true}:draw(); }, box, cam, pick:i=>pickBox(i), cut:()=>bCut.onclick(), get caseSt(){return caseSt}, shake:()=>doShake(), mode:()=>bMode.onclick(), back:()=>bBack.onclick(), get dz(){return dz}, ed:(e,t)=>setEdition(e,t)};
+</script>
+</body>
+</html>

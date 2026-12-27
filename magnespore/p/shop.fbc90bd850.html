@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>MAGNESPORE ショップ</title>
+<style>
+@font-face{font-family:Bungee;src:url(fonts/Bungee.ttf)}
+:root{--gold:#ffd24a;--ink:#2a1d10}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:#16100e;color:#f6ead6;font-family:"Hiragino Sans","Noto Sans JP",system-ui,sans-serif}
+body{background:radial-gradient(ellipse at 50% -10%,#4a3a2a 0,#221814 50%,#120c0b 100%) fixed}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:760px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) 14px calc(28px + env(safe-area-inset-bottom))}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.back{font-weight:800;font-size:13px;background:#ffffff18;border:1px solid #ffffff30;border-radius:10px;padding:7px 11px}
+.money{font:900 16px/1 system-ui;color:var(--gold);background:#0008;border:1px solid #ffd24a55;border-radius:12px;padding:8px 12px;display:flex;align-items:center;gap:6px}
+.money img{height:18px}
+h1{font:400 30px/1 Bungee,system-ui;color:var(--gold);margin:18px 0 4px;text-shadow:0 3px 0 #5a2a10}
+h2{font-size:16px;margin:22px 0 8px;display:flex;align-items:center;gap:6px}h2 img{height:22px}
+p.s{font-size:12.5px;opacity:.8;margin:0 0 10px;line-height:1.55}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.it{position:relative;border-radius:16px;background:#ffffff0e;border:1px solid #ffffff24;overflow:hidden;display:flex;flex-direction:column;cursor:pointer}
+.it:active{transform:scale(.98)}
+.it .im{aspect-ratio:1/1.05;background:#0004 center/contain no-repeat;margin:10px 10px 0;border-radius:10px}
+.it .tx{padding:8px 12px 12px}
+.it b{display:block;font-size:15px}.it small{display:block;font-size:11.5px;opacity:.8;line-height:1.4;min-height:2.8em}
+.it .pr{margin-top:6px;font:900 18px/1 system-ui;color:var(--gold)}
+.it .pr s{font-size:12px;color:#fff8;margin-right:6px}
+.it .free{position:absolute;top:8px;left:8px;background:var(--gold);color:var(--ink);font-size:11px;font-weight:900;border-radius:8px;padding:3px 8px}
+.it.big{grid-column:span 2}
+.it.ng{opacity:.55}
+.mo{position:fixed;inset:0;z-index:50;background:#000c;display:flex;align-items:center;justify-content:center;padding:14px}
+.mo .box{background:#231a20;border:1px solid #ffffff30;border-radius:18px;padding:16px;width:min(420px,96vw);text-align:center}
+.mo h3{margin:0 0 6px}.mo p{font-size:13px;opacity:.85;line-height:1.6}
+.mo .row{display:flex;gap:8px;justify-content:center;margin-top:12px}
+button{font:inherit;font-weight:800;border:0;border-radius:12px;padding:11px 16px;background:var(--gold);color:var(--ink);cursor:pointer;box-shadow:0 3px 0 #0006}
+button.gray{background:#ffffff22;color:#fff;border:1px solid #ffffff33}
+</style></head><body>
+<div class="wrap">
+  <div class="top"><a class="back" href="index.html">← トップ</a><span class="money"><img src="icons/goldbolt.png" alt=""><span data-money></span></span></div>
+  <h1>SHOP</h1>
+  <h2><img src="icons/patch.png" alt="">マグネスポアの箱</h2>
+  <p class="s">ぬいぐるみの マグネスポアが1体と、その子のカードが入っています（ときどき SR カードも）。手に入れた子は アドベンチャーに出かけられます。</p>
+  <div class="grid" id="boxes"></div>
+  <h2><img src="icons/card.png" alt="">カードパック</h2>
+  <p class="s">1パック5枚。スポア・スクラップ・わざなど、デッキづくりに使うカードが入っています。<a href="pack.html#odds" style="color:#ffd24a;text-decoration:underline">封入率を見る</a></p>
+  <div class="grid" id="packs"></div>
+</div>
+<script>
+// MAGNESPORE 1パック版：みんなで使うセーブ（お金・持っているマグネスポア・カード・ストーリー）
+(function () {
+  const J = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
+  const P = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+  // はじめて遊ぶ人：お金 ¥5,000・最初の箱1つ無料・スターターデッキ（ガラクタまぜまぜ）のカード
+  const STARTER = { spore_black: 3, spore_purple: 2, spore_green: 3, junk: 2, glove: 2, egg: 1, moss: 2, pinkbear2: 1, sb_junk: 1, sb_glove: 1, sb_egg: 1, scrap_screw: 2, scrap_zipper: 2, scrap_cotton: 2, scrap_wingnut: 2, scrap_keys: 1, junk_cottonplate: 2, junk_patches: 1, junk_bomb_gear: 1, mw_peel: 1, sw_seiri: 1, sw_revive: 1, mw_korokoro: 1, tr_otoshiana: 1, sw_corechange: 1, fw_sagyoudai: 1, sw_asari: 1 };
+  // つながる版（BAYSIDEタウン）: window.MS_ON。お金はアカウントの所持金（外側のページが ms_money に入れて、増えた・減った分をアカウントへ送る）
+  const ON = !!window.MS_ON;
+  if (!localStorage.getItem('ms_app_v1')) {
+    localStorage.setItem('ms_app_v1', String(Date.now()));
+    if (!ON) P('ms_money', 5000); P('ms_free', 1); P('ms_owned', {});
+    const c = J('ms_cards', {}); for (const [k, n] of Object.entries(STARTER)) c[k] = (c[k] || 0) + n; P('ms_cards', c);
+    const d = J('ms_mydecks', []); d.unshift({ name: 'スターターデッキ', cards: { ...STARTER }, hero: ['junk', 'glove', 'egg'], desc: 'さいしょにもらえるデッキ', mine: 1 }); P('ms_mydecks', d.slice(0, 8));
+  }
+  const yen = n => '¥' + Number(n).toLocaleString('ja-JP');
+  const MS = window.MS = {
+    yen, on: ON,
+    town() { if (ON) parent.postMessage({ t: 'msTown' }, '*'); },   // BAYSIDEタウンにもどる（つながる版だけ）
+    PLUSH: [['junk','No.01','ボロポア'],['bear','No.02','クマポア'],['kaiju','No.03','サビポア'],['glove','No.04','テブポア'],['pinkbear','No.05','モモポア'],['dragon','No.07','ドラポア'],['egg','No.08','タマポア'],['armor','No.09','ヨロポア'],['pinkbear2','No.10','ネジポア'],['rabbit','No.11','ウサポア'],['navy','No.12','コンポア'],['moss','No.13','コケポア'],['purple','No.14','ヒトポア'],['iron','No.15','テツポア'],
+      ['goldkaiju','No.03★','キンサビポア','r'],['silverdragon','No.07★','ギンドラポア','r'],['golddragon','No.07★★','キンドラポア','r'],['blackdragon','No.07★','クロドラポア','n'],['blacknavy','No.12★','クロコンポア','n'],['blackjunk','No.01★','クロボロポア','n'],['blackpinkbear2','No.10★','クロネジポア','n']],
+    money: () => J('ms_money', 0),
+    addMoney(n) { P('ms_money', Math.max(0, MS.money() + n)); MS.paint(); return MS.money(); },
+    spend(n) { if (MS.money() < n) return false; P('ms_money', MS.money() - n); MS.paint(); return true; },
+    free: () => !!J('ms_free', 0), useFree() { P('ms_free', 0); },
+    // 景品（BAYSIDEタウン 1階ゲームセンター：UFOキャッチャーで取った・メダルと交換した。2026-12-26）: box＝通常版の箱、card＝カードのパック（ブースターBOX 1つ＝8パック）。開けるときはお金がいらない
+    gift: () => Object.assign({ box: 0, card: 0 }, J('ms_gift', {})),
+    addGift(k, n) { const g = MS.gift(); g[k] = (g[k] | 0) + n; P('ms_gift', g); },
+    useGift(k, n = 1) { const g = MS.gift(); if ((g[k] | 0) < n) return false; g[k] -= n; P('ms_gift', g); return true; },
+    owned: () => J('ms_owned', {}),
+    addOwned(t) { const o = MS.owned(); o[t] = (o[t] || 0) + 1; P('ms_owned', o); },
+    unlockAll() { const o = MS.owned(), add = []; for (const [t] of MS.PLUSH) if (!o[t]) { o[t] = 1; add.push(t); } P('ms_owned', o); MS.addCards(add); return add.length; },   // デバッグ用：全キャラ解放
+    cards: () => J('ms_cards', {}),
+    addCards(ids) { const c = MS.cards(); for (const id of ids) c[id] = (c[id] || 0) + 1; P('ms_cards', c); },
+    // 画面のお金表示（data-money を持つ要素）
+    paint() { document.querySelectorAll('[data-money]').forEach(e => e.textContent = yen(MS.money())); },
+    toast(html, ms = 2600) { const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:999;background:#000d;color:#fff;border:1px solid #ffffff40;border-radius:14px;padding:10px 16px;font:800 14px system-ui;text-align:center;max-width:90vw;pointer-events:none'; d.innerHTML = html; document.body.appendChild(d); setTimeout(() => d.remove(), ms); },
+  };
+  window.MS_APP = { cnt: id => MS.cards()[id] || 0 };
+  addEventListener('storage', () => MS.paint());
+  addEventListener('pageshow', () => MS.paint());
+  document.addEventListener('DOMContentLoaded', () => MS.paint());
+})();
+
+</script>
+<script>
+const $ = s => document.querySelector(s);
+const ED = [['normal', '通常版', 5980, '全14種＋まれにレア（ランダム）', 'faces/front.jpg', 1], ['kakutei', '確定版', 27800, '表紙の子が かならず入っている（えらべる）', 'faces/front_k_bear.jpg'], ['noir', '漆黒版', 119800, '漆黒の4種（ランダム）', 'faces/front_black.jpg'], ['premium', 'プレミア版', 1198000, '金・銀の3種だけ・レア確定', 'faces/front_premium.jpg']];
+function draw() {
+  const gf = MS.gift(), free = MS.free() || gf.box > 0, m = MS.money();   // gf＝ゲームセンターの景品（箱・パック）
+  $('#boxes').innerHTML = ED.map(([k, n, p, d, im, big]) => { const pf = free && k === 'normal'; return `<div class="it ${big ? 'big' : ''} ${!pf && m < p ? 'ng' : ''}" data-ed="${k}">${pf ? `<span class="free">${gf.box > 0 ? '景品の箱 ×' + gf.box : '最初の1箱 無料'}</span>` : ''}<div class="im" style="background-image:url(${im})"></div><div class="tx"><b>${n}</b><small>${d}</small><div class="pr">${pf ? `<s>${MS.yen(p)}</s>¥0` : MS.yen(p)}</div></div></div>`; }).join('');
+  $('#packs').innerHTML = `<div class="it ${m < 500 && !gf.card ? 'ng' : ''}" data-pack>${gf.card ? `<span class="free">景品のパック ×${gf.card}</span>` : ''}<div class="im" style="background-image:url(pack/pack_front.png)"></div><div class="tx"><b>MAGNESPORE パック</b><small>5枚入り。箱から1パックずつ えらんで開ける</small><div class="pr">${MS.yen(500)}</div></div></div><div class="it" data-cshop><div class="im" style="background-image:url(cards/sr_goldkaiju.jpg?v=42)"></div><div class="tx"><b>カードショップ</b><small>ほしいカードを1枚ずつ買える。¥100〜</small><div class="pr">1枚から</div></div></div>`;
+  document.querySelectorAll('[data-ed]').forEach(e => e.onclick = () => { const k = e.dataset.ed, x = ED.find(x => x[0] === k), pf = (MS.free() || MS.gift().box > 0) && k === 'normal';
+    if (!pf && MS.money() < x[2]) { MS.toast(`お金が足りません（${MS.yen(x[2])}）<br>バトルで勝つと お金がもらえます`); return; }
+    MS_GO('box.html?ed=' + k); });
+  $('[data-cshop]').onclick = () => MS_GO('cardshop.html');
+  $('[data-pack]').onclick = () => { if (MS.money() < 500 && !MS.gift().card) { MS.toast('お金が足りません（¥500）<br>バトルで勝つと お金がもらえます'); return; } MS_GO('pack.html'); };
+  MS.paint();
+}
+draw(); addEventListener('pageshow', draw);
+</script>
+</body></html>

@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no">
+<title>MAGNESPORE アドベンチャー</title>
+<script>
+// MAGNESPORE 1パック版：みんなで使うセーブ（お金・持っているマグネスポア・カード・ストーリー）
+(function () {
+  const J = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
+  const P = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+  // はじめて遊ぶ人：お金 ¥5,000・最初の箱1つ無料・スターターデッキ（ガラクタまぜまぜ）のカード
+  const STARTER = { spore_black: 3, spore_purple: 2, spore_green: 3, junk: 2, glove: 2, egg: 1, moss: 2, pinkbear2: 1, sb_junk: 1, sb_glove: 1, sb_egg: 1, scrap_screw: 2, scrap_zipper: 2, scrap_cotton: 2, scrap_wingnut: 2, scrap_keys: 1, junk_cottonplate: 2, junk_patches: 1, junk_bomb_gear: 1, mw_peel: 1, sw_seiri: 1, sw_revive: 1, mw_korokoro: 1, tr_otoshiana: 1, sw_corechange: 1, fw_sagyoudai: 1, sw_asari: 1 };
+  // つながる版（BAYSIDEタウン）: window.MS_ON。お金はアカウントの所持金（外側のページが ms_money に入れて、増えた・減った分をアカウントへ送る）
+  const ON = !!window.MS_ON;
+  if (!localStorage.getItem('ms_app_v1')) {
+    localStorage.setItem('ms_app_v1', String(Date.now()));
+    if (!ON) P('ms_money', 5000); P('ms_free', 1); P('ms_owned', {});
+    const c = J('ms_cards', {}); for (const [k, n] of Object.entries(STARTER)) c[k] = (c[k] || 0) + n; P('ms_cards', c);
+    const d = J('ms_mydecks', []); d.unshift({ name: 'スターターデッキ', cards: { ...STARTER }, hero: ['junk', 'glove', 'egg'], desc: 'さいしょにもらえるデッキ', mine: 1 }); P('ms_mydecks', d.slice(0, 8));
+  }
+  const yen = n => '¥' + Number(n).toLocaleString('ja-JP');
+  const MS = window.MS = {
+    yen, on: ON,
+    town() { if (ON) parent.postMessage({ t: 'msTown' }, '*'); },   // BAYSIDEタウンにもどる（つながる版だけ）
+    PLUSH: [['junk','No.01','ボロポア'],['bear','No.02','クマポア'],['kaiju','No.03','サビポア'],['glove','No.04','テブポア'],['pinkbear','No.05','モモポア'],['dragon','No.07','ドラポア'],['egg','No.08','タマポア'],['armor','No.09','ヨロポア'],['pinkbear2','No.10','ネジポア'],['rabbit','No.11','ウサポア'],['navy','No.12','コンポア'],['moss','No.13','コケポア'],['purple','No.14','ヒトポア'],['iron','No.15','テツポア'],
+      ['goldkaiju','No.03★','キンサビポア','r'],['silverdragon','No.07★','ギンドラポア','r'],['golddragon','No.07★★','キンドラポア','r'],['blackdragon','No.07★','クロドラポア','n'],['blacknavy','No.12★','クロコンポア','n'],['blackjunk','No.01★','クロボロポア','n'],['blackpinkbear2','No.10★','クロネジポア','n']],
+    money: () => J('ms_money', 0),
+    addMoney(n) { P('ms_money', Math.max(0, MS.money() + n)); MS.paint(); return MS.money(); },
+    spend(n) { if (MS.money() < n) return false; P('ms_money', MS.money() - n); MS.paint(); return true; },
+    free: () => !!J('ms_free', 0), useFree() { P('ms_free', 0); },
+    // 景品（BAYSIDEタウン 1階ゲームセンター：UFOキャッチャーで取った・メダルと交換した。2026-12-26）: box＝通常版の箱、card＝カードのパック（ブースターBOX 1つ＝8パック）。開けるときはお金がいらない
+    gift: () => Object.assign({ box: 0, card: 0 }, J('ms_gift', {})),
+    addGift(k, n) { const g = MS.gift(); g[k] = (g[k] | 0) + n; P('ms_gift', g); },
+    useGift(k, n = 1) { const g = MS.gift(); if ((g[k] | 0) < n) return false; g[k] -= n; P('ms_gift', g); return true; },
+    owned: () => J('ms_owned', {}),
+    addOwned(t) { const o = MS.owned(); o[t] = (o[t] || 0) + 1; P('ms_owned', o); },
+    unlockAll() { const o = MS.owned(), add = []; for (const [t] of MS.PLUSH) if (!o[t]) { o[t] = 1; add.push(t); } P('ms_owned', o); MS.addCards(add); return add.length; },   // デバッグ用：全キャラ解放
+    cards: () => J('ms_cards', {}),
+    addCards(ids) { const c = MS.cards(); for (const id of ids) c[id] = (c[id] || 0) + 1; P('ms_cards', c); },
+    // 画面のお金表示（data-money を持つ要素）
+    paint() { document.querySelectorAll('[data-money]').forEach(e => e.textContent = yen(MS.money())); },
+    toast(html, ms = 2600) { const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:999;background:#000d;color:#fff;border:1px solid #ffffff40;border-radius:14px;padding:10px 16px;font:800 14px system-ui;text-align:center;max-width:90vw;pointer-events:none'; d.innerHTML = html; document.body.appendChild(d); setTimeout(() => d.remove(), ms); },
+  };
+  window.MS_APP = { cnt: id => MS.cards()[id] || 0 };
+  addEventListener('storage', () => MS.paint());
+  addEventListener('pageshow', () => MS.paint());
+  document.addEventListener('DOMContentLoaded', () => MS.paint());
+})();
+
+</script>
+<style>
+:root{--gold:#ffd24a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#1a1410;color:#fff;font-family:"Hiragino Sans","Noto Sans JP",system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+canvas{display:block;touch-action:none;position:fixed;inset:0}
+button{font:inherit;font-weight:800;border:0;border-radius:12px;padding:10px 14px;background:var(--gold);color:#2a1d10;cursor:pointer;box-shadow:0 3px 0 #0006}
+button:active{transform:translateY(2px);box-shadow:0 1px 0 #0006}
+button.gray{background:#ffffff22;color:#fff;border:1px solid #ffffff33}
+#top{position:fixed;left:0;right:0;top:0;z-index:5;display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 10px 18px;background:linear-gradient(#000b,#0000)}
+#top .pl{flex:1;min-width:0}
+#top .pl b{display:block;font-size:16px;text-shadow:0 1px 3px #000}
+#top .pl small{opacity:.8;font-size:11.5px;text-shadow:0 1px 3px #000}
+#top .chip{font-size:12px;padding:5px 9px;border-radius:10px;background:#0009;border:1px solid #ffffff30;white-space:nowrap;color:#fff;text-decoration:none;cursor:pointer}
+#bub{position:fixed;z-index:6;transform:translate(-50%,-100%);background:#fff;color:#2a1d10;font-weight:900;font-size:13px;padding:5px 10px;border-radius:14px;white-space:nowrap;box-shadow:0 3px 8px #0008;opacity:0;transition:opacity .25s;pointer-events:none}
+#bub.on{opacity:1}
+#bub::after{content:'';position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-top-color:#fff;border-bottom:0}
+.pop{position:fixed;z-index:6;font-weight:900;font-size:14px;color:#fff;text-shadow:0 2px 0 #000,0 0 6px #000;pointer-events:none;animation:popup 1.4s ease-out forwards;white-space:nowrap}
+.pop.r{color:var(--gold);font-size:17px}
+@keyframes popup{from{transform:translate(-50%,0)}to{transform:translate(-50%,-70px);opacity:0}}
+#bar{position:fixed;left:0;right:0;bottom:0;z-index:5;padding:10px 10px calc(10px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;background:linear-gradient(#0000,#000c 30%);max-width:560px;margin:0 auto}
+#meter .bar{height:12px;border-radius:8px;background:#0009;border:1px solid #ffffff30;overflow:hidden}
+#meter .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#9aa4b0,#e0e6ee);transition:width .4s}
+#meter .bar.full i{background:linear-gradient(90deg,#ff9a3c,#ffd24a)}
+#meter .tx{display:flex;justify-content:space-between;font-size:12px;margin-top:4px;text-shadow:0 1px 2px #000}
+#collect{font-size:19px;padding:13px;width:100%}
+#collect:disabled{opacity:.45}
+#menu{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
+#menu button{padding:7px 2px;font-size:11.5px;line-height:1.25;background:#ffffff1c;color:#fff;border:1px solid #ffffff2a}
+#menu button b{display:block;height:24px;margin:0 auto 2px}
+#menu button b img{height:24px;width:auto}
+.ic{height:1.3em;width:auto;vertical-align:-.3em;margin-right:.18em;pointer-events:none;filter:drop-shadow(0 1px 1px #0008)}
+h3 .ic{height:1.4em}
+#menu b.plc{width:34px;border-radius:6px;background:center/cover;box-shadow:0 0 0 1px #fff6}
+#load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:14px;opacity:.75;pointer-events:none;z-index:4}
+.mo{position:fixed;inset:0;z-index:50;background:#000c;display:flex;align-items:center;justify-content:center;padding:12px;animation:fade .15s}
+@keyframes fade{from{opacity:0}}
+.mo .box{background:#231a20;border:1px solid #ffffff30;border-radius:18px;padding:14px;width:min(520px,96vw);max-height:92vh;overflow:auto}
+.mo h3{margin:0 0 8px;font-size:17px}
+.mo .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:12px}
+.mo p{font-size:13px;line-height:1.55;opacity:.9;margin:6px 0}
+.list{display:flex;flex-direction:column;gap:8px}
+.opt{display:flex;gap:10px;align-items:center;padding:10px;border-radius:12px;background:#ffffff10;border:2px solid #ffffff18;cursor:pointer}
+.opt.on{border-color:var(--gold);background:#3a2a10}
+.opt .ic{width:54px;height:54px;border-radius:12px;flex:none;display:flex;align-items:center;justify-content:center;font-size:28px}
+.opt b{display:block}.opt small{opacity:.75;font-size:11.5px;line-height:1.4;display:block}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}
+.cd{position:relative;cursor:pointer}
+.cd img{width:100%;display:block;border-radius:6px;box-shadow:0 2px 6px #000a}
+.cd.no img{filter:brightness(.15) grayscale(1)}
+.cd em{position:absolute;left:3px;top:3px;font:900 12px system-ui;font-style:normal;background:var(--gold);color:#2a1d10;border-radius:7px;padding:0 5px}
+.cd.sel{outline:3px solid var(--gold);border-radius:7px}
+#reveal{position:fixed;inset:0;z-index:60;background:radial-gradient(ellipse at 50% 40%,#3a2a20,#0c0809 75%);display:none;flex-direction:column;align-items:center;justify-content:center;padding:16px}
+#reveal.on{display:flex}
+#pick{position:fixed;inset:0;z-index:60;background:radial-gradient(ellipse at 50% 30%,#3a2a20ee,#0c0809f8 75%);display:none;flex-direction:column;align-items:center;padding:calc(16px + env(safe-area-inset-top)) 12px calc(14px + env(safe-area-inset-bottom));gap:10px}
+#pick.on{display:flex}
+#pick .ph{font-weight:900;font-size:16px;text-align:center;text-shadow:0 2px 0 #000}
+#pick .pg{flex:1;overflow:auto;width:min(620px,100%);display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px;align-content:start;padding:6px}
+#pick .pc{perspective:700px;text-align:center;cursor:pointer;animation:dealin .35s backwards}
+#pick .pc:nth-child(n){animation-delay:calc(var(--i,0)*40ms)}
+#pick .pc .in{position:relative;aspect-ratio:63/88;transform-style:preserve-3d;transition:transform .5s cubic-bezier(.3,1.3,.5,1)}
+#pick .pc img{position:absolute;inset:0;width:100%;height:100%;border-radius:8px;backface-visibility:hidden;box-shadow:0 4px 12px #000a}
+#pick .pc img.f{transform:rotateY(180deg)}
+#pick .pc.open .in{transform:rotateY(180deg)}
+#pick .pc:not(.open):active .in{transform:scale(.94)}
+#pick .pc.hint:not(.open) .in{animation:wig 2.4s infinite}
+#pick .pc.rare img.f{box-shadow:0 0 0 3px var(--gold),0 0 18px #ffd84a}
+#pick .pc span{display:block;font-size:11px;margin-top:4px;opacity:0;transition:opacity .3s .3s}
+#pick .pc.open span{opacity:.9}
+#pick .row{width:min(520px,100%);display:flex;gap:8px;justify-content:center}#pick .row button{flex:1;padding:13px}
+@keyframes dealin{from{transform:translateY(40px) scale(.6);opacity:0}}
+@keyframes wig{0%,85%,100%{transform:none}90%{transform:rotate(-4deg)}95%{transform:rotate(4deg)}}
+#reveal .stage3{perspective:1000px;width:min(70vw,300px);aspect-ratio:63/88;position:relative}
+#reveal .card3{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .45s cubic-bezier(.3,1.3,.5,1)}
+#reveal .card3.flip{transform:rotateY(180deg)}
+#reveal .card3 img{position:absolute;inset:0;width:100%;height:100%;border-radius:14px;backface-visibility:hidden;box-shadow:0 10px 30px #000}
+#reveal .card3 img.f{transform:rotateY(180deg)}
+#reveal .card3.rare img.f{box-shadow:0 0 0 4px var(--gold),0 10px 30px #000}
+#reveal .lab{margin-top:16px;font-size:18px;font-weight:900;min-height:26px;text-align:center}
+#reveal .lab.r{color:var(--gold);font-size:24px;text-shadow:0 2px 0 #000;animation:shake .4s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+#reveal .cnt{position:absolute;top:calc(14px + env(safe-area-inset-top));right:16px;font-size:13px;opacity:.8}
+#reveal .tip{margin-top:10px;font-size:12px;opacity:.65}
+#reveal .sum{display:none;width:min(520px,94vw)}
+#reveal.done .stage3,#reveal.done .lab,#reveal.done .tip{display:none}
+#reveal.done .sum{display:block}
+.toast{position:fixed;left:50%;top:76px;transform:translateX(-50%);z-index:70;background:#000d;border:1px solid #ffffff40;border-radius:14px;padding:10px 16px;font-size:14px;font-weight:800;text-align:center;animation:toast 3.4s forwards;pointer-events:none;max-width:90vw}
+@keyframes toast{0%{opacity:0;transform:translate(-50%,-10px)}8%,85%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}
+.eqs{display:flex;gap:8px;justify-content:center;margin:6px 0 10px}
+.eqs .slot{width:76px;aspect-ratio:63/88;border-radius:8px;border:2px dashed #ffffff40;display:flex;align-items:center;justify-content:center;font-size:11px;position:relative;overflow:hidden;cursor:pointer}
+.eqs .slot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.eff{font-size:12.5px;background:#0006;border-radius:10px;padding:8px 10px;line-height:1.6}
+@media (orientation:landscape) and (max-height:600px){#bar{left:auto;right:0;top:0;width:min(330px,42vw);justify-content:flex-end;background:linear-gradient(90deg,#0000,#000b 25%);padding-left:26px}#menu{grid-template-columns:repeat(3,1fr)}#top{right:min(330px,42vw)}}
+.carejoy{animation:carejoy .5s}@keyframes carejoy{30%{transform:translateY(-14px) scale(1.08)}}
+</style></head><body>
+<div id="load">読みこみ中…</div>
+<div id="top"><div class="pl"><b id="plName"></b><small id="plSub"></small></div><span class="chip" id="spd"></span><span class="chip" id="cardsN"></span><span class="chip" data-money></span><a class="chip" href="index.html">トップ</a></div>
+<div id="bub"></div>
+<div id="bar">
+  <div id="meter"><div class="bar"><i></i></div><div class="tx"><span id="mTx"></span><span id="mNext"></span></div></div>
+  <button id="collect"><img class="ic" src="icons/magnet.png" alt="">回収する</button>
+  <div id="menu"><button data-m="place"><b class="plc" id="plcIc"></b>置き場所</button><button data-m="equip"><b><img src="icons/windkey.png" alt=""></b>プチ装備</button><button data-m="fuse"><b><img src="icons/spring.png" alt=""></b>ジャンク合成</button><button data-m="book"><b><img src="icons/card.png" alt=""></b>カード帳</button><button data-m="care"><b><img src="icons/goldbolt.png" alt=""></b>おせわ</button><button data-m="chara"><b><img src="icons/patch.png" alt=""></b>ぬいぐるみ</button></div>
+</div>
+<div id="pick"><div class="ph"></div><div class="pg"></div><div class="row"><button data-all><img class="ic" src="icons/card.png" alt="">ぜんぶ めくる</button><button data-ok>受けとる</button></div></div>
+<div id="reveal"><div class="cnt"></div><div class="stage3"><div class="card3"><img class="b" src="cards/_back.jpg?v=33"><img class="f"></div></div><div class="lab"></div><div class="tip">タップで めくる／次へ</div><div class="sum"></div></div>
+<script>
+(() => {
+const DB={"junk":["magne",3,"ボロポア",0,{}],"bear":["magne",3,"クマポア",0,{}],"kaiju":["magne",4,"サビポア",0,{}],"glove":["magne",3,"テブポア",0,{}],"pinkbear":["magne",2,"モモポア",0,{}],"dragon":["magne",3,"ドラポア",0,{}],"egg":["magne",2,"タマポア",0,{}],"armor":["magne",4,"ヨロポア",0,{}],"pinkbear2":["magne",4,"ネジポア",0,{}],"rabbit":["magne",2,"ウサポア",0,{}],"navy":["magne",3,"コンポア",0,{}],"moss":["magne",3,"コケポア",0,{}],"purple":["magne",3,"ヒトポア",0,{}],"iron":["magne",4,"テツポア",0,{}],"goldkaiju":["magne",5,"キンサビポア",0,{}],"silverdragon":["magne",5,"ギンドラポア",0,{}],"golddragon":["magne",6,"キンドラポア",0,{}],"blackdragon":["magne",5,"クロドラポア",0,{}],"blacknavy":["magne",5,"クロコンポア",0,{}],"blackjunk":["magne",5,"クロボロポア",0,{}],"blackpinkbear2":["magne",5,"クロネジポア",0,{}],"spore_black":["spore",1,"くろ胞子",0,{}],"spore_orange":["spore",1,"オレンジ胞子",0,{}],"spore_pink":["spore",1,"ピンク胞子",0,{}],"spore_white":["spore",1,"しろ胞子",0,{}],"spore_green":["spore",1,"みどり胞子",0,{}],"spore_purple":["spore",1,"むらさき胞子",0,{}],"spore_navy":["spore",1,"こん胞子",0,{}],"spore_red":["spore",1,"あか胞子",0,{}],"scrap_screw":["scrap",1,"サビボルト",0,{"属性":"鉄"}],"scrap_wingnut":["scrap",2,"サビちょうナット",0,{"属性":"鉄"}],"scrap_gear":["scrap",2,"はぐるま",0,{"属性":"鉄"}],"scrap_spring":["scrap",1,"バネ",0,{"属性":"鉄"}],"scrap_key":["scrap",4,"ゼンマイのカギ",0,{"属性":"鉄"}],"scrap_hinge":["scrap",2,"ちょうつがい",0,{"属性":"鉄"}],"scrap_keys":["scrap",1,"かぎたば",0,{"属性":"鉄"}],"scrap_robot":["scrap",3,"ロボのかけら",0,{"属性":"鉄"}],"scrap_pin":["scrap",1,"安全ピン",0,{"属性":"鉄"}],"scrap_zipper":["scrap",1,"ファスナー",0,{"属性":"布"}],"scrap_plate":["scrap",3,"さびた鉄板",0,{"属性":"鉄"}],"scrap_cotton":["scrap",1,"からみわた",0,{"属性":"布"}],"scrap_patch":["scrap",1,"研究所ワッペン",0,{"属性":"布"}],"parts_junk":["scrap",5,"ボロポア・パーツ一式",0,{}],"parts_bear":["scrap",5,"クマポア・パーツ一式",0,{}],"parts_kaiju":["scrap",6,"サビポア・パーツ一式",0,{}],"parts_glove":["scrap",5,"テブポア・パーツ一式",0,{}],"parts_pinkbear":["scrap",4,"モモポア・パーツ一式",0,{}],"parts_dragon":["scrap",5,"ドラポア・パーツ一式",0,{}],"parts_egg":["scrap",4,"タマポア・パーツ一式",0,{}],"parts_armor":["scrap",6,"ヨロポア・パーツ一式",0,{}],"parts_pinkbear2":["scrap",6,"ネジポア・パーツ一式",0,{}],"parts_rabbit":["scrap",4,"ウサポア・パーツ一式",0,{}],"parts_navy":["scrap",5,"コンポア・パーツ一式",0,{}],"parts_moss":["scrap",5,"コケポア・パーツ一式",0,{}],"parts_purple":["scrap",5,"ヒトポア・パーツ一式",0,{}],"parts_iron":["scrap",6,"テツポア・パーツ一式",0,{}],"parts_goldkaiju":["scrap",8,"キンサビポア・パーツ一式",0,{}],"parts_silverdragon":["scrap",8,"ギンドラポア・パーツ一式",0,{}],"parts_golddragon":["scrap",9,"キンドラポア・パーツ一式",0,{}],"parts_blackdragon":["scrap",8,"クロドラポア・パーツ一式",0,{}],"parts_blacknavy":["scrap",8,"クロコンポア・パーツ一式",0,{}],"parts_blackjunk":["scrap",8,"クロボロポア・パーツ一式",0,{}],"parts_blackpinkbear2":["scrap",8,"クロネジポア・パーツ一式",0,{}],"junk_screws":["junk",3,"ネジの山",0,{}],"junk_patches":["junk",2,"はぎれの山",0,{}],"sb_junk":["junk",1,"ボロポア（おすわり）",0,{}],"sb_bear":["junk",1,"クマポア（おすわり）",0,{}],"sb_kaiju":["junk",1,"サビポア（おすわり）",0,{}],"sb_glove":["junk",1,"テブポア（おすわり）",0,{}],"sb_pinkbear":["junk",1,"モモポア（おすわり）",0,{}],"sb_dragon":["junk",1,"ドラポア（おすわり）",0,{}],"sb_egg":["junk",1,"タマポア（おすわり）",0,{}],"sb_armor":["junk",1,"ヨロポア（おすわり）",0,{}],"sb_pinkbear2":["junk",1,"ネジポア（おすわり）",0,{}],"sb_rabbit":["junk",1,"ウサポア（おすわり）",0,{}],"sb_navy":["junk",1,"コンポア（おすわり）",0,{}],"sb_moss":["junk",1,"コケポア（おすわり）",0,{}],"sb_purple":["junk",1,"ヒトポア（おすわり）",0,{}],"sb_iron":["junk",1,"テツポア（おすわり）",0,{}],"sb_goldkaiju":["junk",2,"キンサビポア（おすわり）",0,{}],"sb_silverdragon":["junk",2,"ギンドラポア（おすわり）",0,{}],"sb_golddragon":["junk",2,"キンドラポア（おすわり）",0,{}],"sb_blackdragon":["junk",2,"クロドラポア（おすわり）",0,{}],"sb_blacknavy":["junk",2,"クロコンポア（おすわり）",0,{}],"sb_blackjunk":["junk",2,"クロボロポア（おすわり）",0,{}],"sb_blackpinkbear2":["junk",2,"クロネジポア（おすわり）",0,{}],"sw_roots":["sw",2,"根はり",0,{}],"sw_revive":["sw",4,"磁力再結集",0,{}],"mw_flip":["mw",3,"磁力反転",0,{}],"mw_peel":["mw",3,"はがし",0,{}],"mw_kage":["mw",3,"影分身",0,{}],"fw_shakunetsu":["fw",3,"灼熱地帯",0,{}],"sw_friend":["sw",4,"マイ・フレンド",0,{}],"fw_jibahokai":["fw",4,"磁場崩壊",0,{}],"fw_saishu":["fw",10,"最終決戦",0,{}],"sw_oneeye":["sw",3,"俺たち1つ目の集い",0,{}],"sw_torisetsu":["sw",4,"取説",0,{}],"tr_jibaku":["trap",3,"自爆装置",0,{}],"sw_seiri":["sw",3,"部品整理",0,{}],"mw_no1":["mw",2,"No.1はわたし",0,{}],"mw_chogokin":["mw",4,"超合金鎧竜突然変換仕様",0,{}],"mw_yasumo":["mw",2,"ちょっと休もう",0,{}],"sw_watatsumi":["sw",2,"わた摘み",0,{}],"junk_cottonplate":["junk",2,"わたとサビ板",0,{}],"mw_punch":["mw",1,"磁力パンチ",0,{}],"sw_chikuchiku":["sw",3,"ちくちく修理",0,{}],"mw_korokoro":["mw",1,"ころころ突進",0,{}],"tr_ana":["trap",2,"穴にかくれる",0,{}],"sw_badsquad":["sw",3,"BAD SQUAD",0,{}],"mw_momo":["mw",2,"ももいろコンビ",0,{}],"mw_kinmekki":["mw",1,"金メッキ",0,{}],"sw_asari":["sw",4,"ガラクタあさり",0,{}],"fw_kettou":["fw",2,"サビと金の決闘",0,{}],"sw_corechange":["sw",1,"コア交換",0,{}],"fw_sagyoudai":["fw",3,"研究所の作業台",0,{}],"mw_yamiochi":["mw",1,"闇落ち",0,{}],"scrap_goldbolt":["scrap",3,"研究所の金ボルト",0,{"属性":"金"}],"scrap_silverbolt":["scrap",3,"研究所の銀ボルト",0,{"属性":"銀"}],"scrap_blackgear":["scrap",2,"研究所の黒はぐるま",0,{"属性":"黒サビ"}],"tr_otoshiana":["trap",2,"落とし穴",0,{}],"junk_bomb_gear":["junk",3,"次元爆弾・歯車",0,{}],"junk_bomb_bolt":["junk",2,"時限ボルト",0,{}],"mw_uzu":["mw",4,"ガラクタの渦",0,{}],"mw_hotsure":["mw",1,"ほつれても へっちゃら",0,{}],"mw_blackswap":["mw",2,"漆黒交換",0,{}],"sw_blackcatalog":["sw",2,"漆黒カタログ",0,{}],"mw_kasou":["mw",1,"仮装",0,{}]};
+const ATLAS={"C": 12, "R": 11, "pos": {"armor": 0, "bear": 1, "blackdragon": 2, "blackjunk": 3, "blacknavy": 4, "blackpinkbear2": 5, "dragon": 6, "egg": 7, "fw_jibahokai": 8, "fw_kettou": 9, "fw_sagyoudai": 10, "fw_saishu": 11, "fw_shakunetsu": 12, "glove": 13, "golddragon": 14, "goldkaiju": 15, "iron": 16, "junk": 17, "junk_bomb_bolt": 18, "junk_bomb_gear": 19, "junk_cottonplate": 20, "junk_patches": 21, "junk_screws": 22, "kaiju": 23, "moss": 24, "mw_blackswap": 25, "mw_chogokin": 26, "mw_flip": 27, "mw_hotsure": 28, "mw_kage": 29, "mw_kasou": 30, "mw_kinmekki": 31, "mw_korokoro": 32, "mw_momo": 33, "mw_no1": 34, "mw_peel": 35, "mw_punch": 36, "mw_uzu": 37, "mw_yamiochi": 38, "mw_yasumo": 39, "navy": 40, "parts_armor": 41, "parts_bear": 42, "parts_blackdragon": 43, "parts_blackjunk": 44, "parts_blacknavy": 45, "parts_blackpinkbear2": 46, "parts_dragon": 47, "parts_egg": 48, "parts_glove": 49, "parts_golddragon": 50, "parts_goldkaiju": 51, "parts_iron": 52, "parts_junk": 53, "parts_kaiju": 54, "parts_moss": 55, "parts_navy": 56, "parts_pinkbear": 57, "parts_pinkbear2": 58, "parts_purple": 59, "parts_rabbit": 60, "parts_silverdragon": 61, "pinkbear": 62, "pinkbear2": 63, "purple": 64, "rabbit": 65, "sb_armor": 66, "sb_bear": 67, "sb_blackdragon": 68, "sb_blackjunk": 69, "sb_blacknavy": 70, "sb_blackpinkbear2": 71, "sb_dragon": 72, "sb_egg": 73, "sb_glove": 74, "sb_golddragon": 75, "sb_goldkaiju": 76, "sb_iron": 77, "sb_junk": 78, "sb_kaiju": 79, "sb_moss": 80, "sb_navy": 81, "sb_pinkbear": 82, "sb_pinkbear2": 83, "sb_purple": 84, "sb_rabbit": 85, "sb_silverdragon": 86, "scrap_blackgear": 87, "scrap_cotton": 88, "scrap_gear": 89, "scrap_goldbolt": 90, "scrap_hinge": 91, "scrap_key": 92, "scrap_keys": 93, "scrap_patch": 94, "scrap_pin": 95, "scrap_plate": 96, "scrap_robot": 97, "scrap_screw": 98, "scrap_silverbolt": 99, "scrap_spring": 100, "scrap_wingnut": 101, "scrap_zipper": 102, "silverdragon": 103, "spore_black": 104, "spore_green": 105, "spore_navy": 106, "spore_orange": 107, "spore_pink": 108, "spore_purple": 109, "spore_red": 110, "spore_white": 111, "sw_asari": 112, "sw_badsquad": 113, "sw_blackcatalog": 114, "sw_chikuchiku": 115, "sw_corechange": 116, "sw_friend": 117, "sw_oneeye": 118, "sw_revive": 119, "sw_roots": 120, "sw_seiri": 121, "sw_torisetsu": 122, "sw_watatsumi": 123, "tr_ana": 124, "tr_jibaku": 125, "tr_otoshiana": 126}};
+const cv = document.createElement('canvas'); document.body.prepend(cv); const g = cv.getContext('2d');
+let W = 0, H = 0, DPR = 1;
+function resize() { DPR = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; cv.width = W * DPR; cv.height = H * DPR; cv.style.width = W + 'px'; cv.style.height = H + 'px'; }
+resize(); addEventListener('resize', resize);
+const BAR = () => (document.getElementById('bar')?.offsetHeight || 140) + 24;
+const PORT = () => W < H * 0.8;   // たて長の画面（スマホ）は 3×3 に並べる
+const FLOOR0 = () => FL0(), FLOOR1 = () => FL1();
+const CHARS = [   // x,y = 最初の立ち位置（y は床の奥0〜手前1）、g = たて長画面の並び順、sz = 大きさ。tag_L / tag_R = 左向き・右向きの絵
+  { tag: 'junk', label: 'ボロポア No.01', x: 0.1, y: 0.95, g: 6, sz: 1.0 },
+  { tag: 'bear', label: 'クマポア No.02', x: 0.3, y: 0.95, g: 3, sz: 1.0 },
+  { tag: 'kaiju', label: 'サビポア No.03', x: 0.5, y: 0.95, g: 7, sz: 1.1 },
+  { tag: 'glove', label: 'テブポア No.04', x: 0.7, y: 0.95, g: 5, sz: 0.85 },
+  { tag: 'pinkbear', label: 'モモポア No.05', x: 0.2, y: 0.12, g: 0, sz: 1.0 },
+  { tag: 'dragon', label: 'ドラポア No.07', x: 0.4, y: 0.12, g: 1, sz: 1.1 },
+  { tag: 'egg', label: 'タマポア No.08', x: 0.9, y: 0.95, g: 8, sz: 0.8 },
+  { tag: 'armor', label: 'ヨロポア No.09', x: 0.6, y: 0.12, g: 2, sz: 1.05 },
+  { tag: 'pinkbear2', label: 'ネジポア No.10', x: 0.8, y: 0.12, g: 4, sz: 1.0 },
+  { tag: 'rabbit', label: 'ウサポア No.11', sz: 1.0 },
+  { tag: 'navy', label: 'コンポア No.12', sz: 1.0 },
+  { tag: 'moss', label: 'コケポア No.13', sz: 0.95 },
+  { tag: 'purple', label: 'ヒトポア No.14', sz: 0.95 },
+  { tag: 'iron', label: 'テツポア No.15', sz: 1.05 },
+  { tag: 'goldkaiju', label: '★キンサビポア', sz: 1.1 },
+  { tag: 'silverdragon', label: '★ギンドラポア', sz: 1.1 },
+  { tag: 'golddragon', label: '★★キンドラポア', sz: 1.1 },
+  { tag: 'blackdragon', label: '漆黒 クロドラポア', sz: 1.1 },
+  { tag: 'blacknavy', label: '漆黒 クロコンポア', sz: 1.0 },
+  { tag: 'blackjunk', label: '漆黒 クロボロポア', sz: 1.0 },
+  { tag: 'blackpinkbear2', label: '漆黒 クロネジポア', sz: 1.0 },
+];
+// コア（毛玉）: 512px、eyes=[x,y,r]（512座標）、lid=毛の色
+const CORES = {
+  black: { eyes: [[176, 296, 44], [336, 296, 44]], lid: '#151517', nm: 'くろ' }, green: { eyes: [[176, 250, 44], [336, 250, 44]], lid: '#4a5226', nm: 'こけ' },
+  purple: { eyes: [[256, 250, 62]], lid: '#4b1f52', nm: 'むらさき' }, orange: { eyes: [[176, 244, 42], [336, 244, 42]], lid: '#a8742c', nm: 'こはく' },
+  white: { eyes: [[256, 160, 42], [176, 240, 42], [336, 240, 42]], lid: '#e6dccb', nm: 'しろ' }, navy: { eyes: [[176, 250, 36], [336, 250, 36]], lid: '#1a2350', nm: 'こん' },
+  pink: { eyes: [[176, 244, 44], [336, 244, 44]], lid: '#d49aa0', nm: 'もも' }, red: { eyes: [[256, 244, 64]], lid: '#8a1f1f', nm: 'あか' },
+};
+const CORE_OF = { junk: 'black', dragon: 'black', armor: 'black', silverdragon: 'black', golddragon: 'black', blackdragon: 'black', blackjunk: 'black', blacknavy: 'navy', egg: 'green', moss: 'green', purple: 'purple',
+  bear: 'orange', rabbit: 'white', navy: 'navy', pinkbear: 'pink', pinkbear2: 'pink', iron: 'red' };
+const SELF = {}, CORE_IMG = {}; for (const k in CORES) { const im = new Image(); im.onload = () => { CORE_IMG[k] = im; }; im.src = 'cores/' + k + '.png'; }   // 毛玉の写真がない子のコア（その子の切り抜きを使う）
+const VER = "1219d";
+const load = id => new Promise((ok, ng) => { const im = new Image(); im.onload = () => ok(im); im.onerror = ng; im.src = id; });
+
+async function loadView(tag) {
+  const rig = await (await fetch(`parts/${tag}/rig.json?v=${VER}`)).json();
+  const img = {};
+  if (rig.atlas) {   // 部品を1枚にまとめた atlas.png から切りだす
+    const at = await load(`parts/${tag}/atlas.webp?v=${VER}`);
+    for (const [k, [x, y, w, h]] of Object.entries(rig.atlas)) { const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(at, x, y, w, h, 0, 0, w, h); img[k] = c; }
+  } else await Promise.all(Object.keys(rig.parts).map(async k => { img[k] = await load(`parts/${tag}/${k}.png?v=${VER}`); }));
+  const top = Math.min(...Object.entries(rig.parts).filter(([k]) => k !== 'core').map(([, v]) => v[1]));
+  return { rig, img, hgt: rig.foot_y - top, legs: !!rig.parts.leg_L, ak: rig.armk ?? 1, extras: rig.extras || [] };
+}
+function setView(c, f) {   // F=正面 L=左向き R=右向き
+  if (c.face === f || !c.views[f]) return; const v = c.views[f];
+  if (c.face) c.turn = 1;   // 向きを変えるときに一瞬横につぶす
+  c.face = f; c.rig = v.rig; c.img = v.img; c.hgt = v.hgt; c.legs = v.legs; c.ak = v.ak; c.extras = v.extras;
+}
+async function makeChar(def) {
+  const views = {}; const [F, L, R] = await Promise.all([def.tag, def.tag + '_L', def.tag + '_R'].map(t => loadView(t).catch(() => null)));
+  views.F = F; if (L) views.L = L; if (R) views.R = R;
+  const rig = F.rig, img = F.img;
+  const c = { def, rig, img, x: 0, y: 0, tx: null, ty: null, act: 'idle', at: 0, after: 'idle', head: 1, lean: 0, vx: 0,
+    blink: 0, blinkT: 1 + Math.random() * 3, cur: {}, core: { out: 0, t: 1, x: 0, y: 0, fx: 0, fy: 0, hop: 0 }, seed: Math.random() * 10 };
+  c.views = views; c.face = null; c.turn = 0; c.stillT = 0; setView(c, 'F');
+  c.homeCore = CORE_OF[def.tag] || ('self:' + def.tag); c.coreId = c.homeCore; SELF['self:' + def.tag] = { img: F.img.core, rig: F.rig, c };
+  return c;
+}
+const KEYS = ['by', 'roll', 'sq', 'hr', 'hy', 'al', 'ar', 'll', 'lr', 'lly', 'lry', 'sit', 'jy', 'lean', 'fl', 'tl'];
+function pose(c, t) {
+  const p = Object.fromEntries(KEYS.map(k => [k, 0])); p.sq = 1; const br = Math.sin(t * 2.2 + c.seed), A = c.act, T = c.at;
+  const moving = c.tx !== null;
+  p.fl = 0.06 + Math.sin(t * 2.4 + c.seed) * 0.08; p.tl = Math.sin(t * 1.8 + c.seed) * 0.07;   // つばさ・しっぽ
+  if (A === 'idle' || (A === 'stroll' && !moving)) {
+    p.sq = 1 + br * 0.012; p.hr = Math.sin(t * 0.7 + c.seed) * 0.04; p.hy = Math.sin(t * 1.1 + c.seed) * 2;
+    p.al = 0.08 + br * 0.03; p.ar = -0.08 - br * 0.03;
+  }
+  if ((A === 'walk' || A === 'stroll') && moving) {
+    const w = t * 8, s = Math.sin(w);
+    p.lly = -Math.max(0, s) * 22; p.lry = -Math.max(0, -s) * 22; p.ll = s * 0.06; p.lr = s * 0.06;
+    p.by = -Math.abs(Math.cos(w)) * 12; p.roll = s * 0.07; p.al = 0.15 - s * 0.35; p.ar = -0.15 - s * 0.35; p.hr = -s * 0.05;
+    p.lean = Math.max(-1, Math.min(1, c.vx)) * 0.08; p.fl = 0.1 + Math.sin(w * 0.75) * 0.14; p.tl = Math.sin(w * 0.5) * 0.14;
+    if (!c.legs) { const b = Math.abs(Math.sin(w * 0.6)); p.jy = -b * 46; p.by = 0; p.sq = 1.03 - (1 - b) * 0.08; }   // 足のない子はぴょんぴょん
+  }
+  if (A === 'sit') {
+    const k = Math.min(1, T / 0.5), e = k * k * (3 - 2 * k);
+    p.sit = e; p.al = 0.25 * e + br * 0.02; p.ar = -0.25 * e - br * 0.02; p.hr = Math.sin(t * 0.8 + c.seed) * 0.06 * e; p.sq = 1 + br * 0.01;
+    if (T > 0.5) { const sw = Math.sin(t * 3.2) * 0.1; p.ll = sw; p.lr = -sw; }   // 足をぶらぶら
+    if (!c.legs) { p.sit = 0; p.sq = 1 - 0.07 * e + br * 0.01; }   // 足のない子はぺたっとつぶれる
+    p.fl = 0.02 * e; p.tl = Math.sin(t * 1.2) * 0.12 * e;
+  }
+  if (A === 'jump') {
+    if (T < 0.22) { const k = T / 0.22; p.sq = 1 - 0.12 * k; p.by = 14 * k; p.al = -0.3 * k; p.ar = 0.3 * k; }
+    else if (T < 0.82) { const k = (T - 0.22) / 0.6; p.jy = -Math.sin(k * Math.PI) * 170; p.sq = 1.07 - 0.07 * k; p.al = 1.6; p.ar = -1.6; p.lly = -26; p.lry = -26; p.ll = 0.2; p.lr = -0.2; p.fl = Math.sin(t * 16) * 0.45; p.tl = -0.2; }
+    else if (T < 1.1) { const k = (T - 0.82) / 0.28; p.sq = 1 - 0.1 * Math.sin(k * Math.PI); p.by = 10 * Math.sin(k * Math.PI); p.al = 0.3; p.ar = -0.3; }
+    else { c.act = c.after; c.at = 0; }
+  }
+  if (A === 'wave') {
+    p.ar = -1.7 + Math.sin(t * 9) * 0.3; p.al = 0.1; p.hr = 0.08; p.roll = Math.sin(t * 4.5) * 0.03; p.sq = 1 + br * 0.012;
+    if (T > 2.6) { c.act = c.after; c.at = 0; }
+  }
+  if (A === 'joy') {
+    const b = Math.abs(Math.sin(t * 6)); p.jy = -b * 46; p.sq = 1.02 - (1 - b) * 0.07;
+    p.al = 2.3 + Math.sin(t * 12) * 0.25; p.ar = -2.3 - Math.sin(t * 12) * 0.25; p.roll = Math.sin(t * 6) * 0.08; p.hr = Math.sin(t * 6) * 0.1;
+    p.lly = -b * 10; p.lry = -b * 10; p.fl = Math.sin(t * 13) * 0.4; p.tl = Math.sin(t * 9) * 0.22;
+    if (T > 2.4) { c.act = c.after; c.at = 0; }
+  }
+  p.al *= c.ak; p.ar *= c.ak; p.roll += c.wob || 0; p.sq *= 1 - (c.heavy || 0);   // 腕の動く大きさ（手の形の子などは小さく）
+  return p;
+}
+function play(c, a) {
+  if (a === 'walk') { if (c.tx === null) { const dir = c.x < W / 2 ? 1 : -1; c.tx = c.x + dir * W * 0.22; c.ty = c.y; } c.act = 'walk'; c.after = 'idle'; c.at = 0; return; }
+  if (a !== 'stroll') { c.tx = null; }
+  if (a === 'jump' || a === 'wave' || a === 'joy') c.after = c.act === 'stroll' ? 'stroll' : 'idle';
+  c.act = a; c.at = 0;
+}
+function walkTo(c, x, y) { c.tx = x; c.ty = Math.max(FLOOR0(), Math.min(FLOOR1(), y)); if (c.act !== 'stroll') { c.act = 'walk'; c.after = 'idle'; } c.at = 0; }
+
+function update(c, dt, t) {
+  c.at += dt;
+  if (c.tx !== null) {
+    const dx = c.tx - c.x, dy = c.ty - c.y, L = Math.hypot(dx, dy);
+    if (L < 4) { c.tx = null; c.vx = 0; if (c.act === 'walk') { c.act = c.after; c.at = 0; } }
+    else { const sp = Math.min(L, PH() * 0.75 * dt * depth(c)); c.x += dx / L * sp; c.y += dy / L * sp; c.vx += ((dx / L) - c.vx) * Math.min(1, dt * 5); }
+  } else c.vx *= 0.9;
+  if (c.act === 'stroll' && c.tx === null && c.at > 2.2 + (c.seed % 1) * 2) { strollNext(); c.at = 0; }
+  // 向き：歩いている間は進む方向の絵、止まって少したったら正面。コアを出している間も正面
+  const busy = c.core.out || c.core.t < 1;
+  if (c.tx !== null && !busy) { c.stillT = 0; const dx = c.tx - c.x; if (Math.abs(dx) > 6) setView(c, dx > 0 ? 'R' : 'L'); }
+  else { c.stillT += dt; if (c.stillT > 0.7 || busy || (c.act !== 'idle' && c.act !== 'stroll' && c.act !== 'walk')) setView(c, 'F'); }
+  if (c.turn > 0) c.turn = Math.max(0, c.turn - dt * 7);
+  const p = pose(c, t), k = Math.min(1, dt * 10);
+  for (const key of KEYS) c.cur[key] = (c.cur[key] ?? p[key]) + (p[key] - (c.cur[key] ?? p[key])) * k;
+  c.blinkT -= dt; if (c.blinkT < 0) { c.blink = 0.18; c.blinkT = 2.2 + Math.random() * 4; } if (c.blink > 0) c.blink -= dt;
+  // コア
+  const co = c.core;
+  if (co.t < 1) co.t = Math.min(1, co.t + dt * 1.1);
+  if (co.out && co.t >= 1) co.hop = (co.hop + dt) % 2.0;
+}
+const depth = c => 0.72 + 0.33 * (c.y - FLOOR0()) / (FLOOR1() - FLOOR0());
+const scaleOf = c => SC(c);
+
+function rotAbout(px, py, a) { g.translate(px, py); g.rotate(a); g.translate(-px, -py); }
+function part(c, k, extra) { if (!c.img[k]) return; const [x, y, w, h] = c.rig.parts[k]; g.save(); if (extra) extra(); g.drawImage(c.img[k], x, y, w, h); g.restore(); }
+function mouthPath(c) { const m = c.rig.mouth; g.beginPath(); g.moveTo(m[0][0], m[0][1]); for (let i = 1; i < m.length; i++) g.lineTo(m[i][0], m[i][1]); g.closePath(); }
+function drawCoreImg(c, t, scale) {
+  const [x, y, w, h] = c.rig.parts.core, [cx, cy] = c.rig.core.c;
+  g.save(); g.translate(cx, cy); const br = 1 + Math.sin(t * 2.6 + c.seed) * 0.012; g.scale(scale * br, scale / br); g.translate(-cx, -cy);
+  g.drawImage(c.img.core, x, y, w, h);
+  // まばたき（毛の色のまぶたが上から下りる）
+  const b = c.blink > 0 ? Math.max(0, 1 - Math.abs(c.blink - 0.09) / 0.09) : 0;
+  if (b > 0.02) for (const [ex, ey, er] of c.rig.eyes) {
+    g.save(); g.beginPath(); g.arc(ex, ey, er * 1.12, 0, 7); g.clip();
+    const yb = ey - er * 1.15 + er * 2.3 * b;   // まぶたの下のふち
+    const lg = g.createLinearGradient(0, ey - er, 0, yb); lg.addColorStop(0, c.rig.lid); lg.addColorStop(1, 'rgba(0,0,0,0.0)');
+    g.fillStyle = c.rig.lid; g.beginPath(); g.moveTo(ex - er * 1.3, ey - er * 1.3); g.lineTo(ex + er * 1.3, ey - er * 1.3); g.lineTo(ex + er * 1.3, yb);
+    g.quadraticCurveTo(ex, yb + er * 0.35, ex - er * 1.3, yb); g.closePath(); g.fill();
+    g.strokeStyle = 'rgba(20,10,4,.75)'; g.lineWidth = er * 0.09; g.beginPath(); g.moveTo(ex - er * 1.3, yb); g.quadraticCurveTo(ex, yb + er * 0.35, ex + er * 1.3, yb); g.stroke();
+    g.restore();
+  }
+  g.restore();
+}
+function ballLids(id, c) {   // 毛玉のまばたき（512座標で）
+  const b = c.blink > 0 ? Math.max(0, 1 - Math.abs(c.blink - 0.09) / 0.09) : 0; if (b < 0.02) return;
+  for (const [ex, ey, er] of CORES[id].eyes) { g.save(); g.beginPath(); g.arc(ex, ey, er * 1.1, 0, 7); g.clip(); g.fillStyle = CORES[id].lid;
+    const yb = ey - er * 1.15 + er * 2.3 * b; g.beginPath(); g.moveTo(ex - er * 1.3, ey - er * 1.3); g.lineTo(ex + er * 1.3, ey - er * 1.3); g.lineTo(ex + er * 1.3, yb); g.quadraticCurveTo(ex, yb + er * 0.35, ex - er * 1.3, yb); g.closePath(); g.fill(); g.restore(); }
+}
+// host の口（rig 座標）にコアを描く。free=外に出ているとき
+function drawCore(c, t, scale, free) {
+  const id = c.coreId; if (!id) return;
+  if (id === c.homeCore && (!free || !CORES[id])) return drawCoreImg(c, t, scale);   // 自分のコア：口の中は元の絵
+  const R = c.rig, [cx, cy] = R.core.c, r = Math.max(R.core.r[0], R.core.r[1]);
+  const br = 1 + Math.sin(t * 2.6 + c.seed) * 0.012;
+  g.save(); g.translate(cx, cy); g.scale(scale * br, scale / br);
+  if (CORES[id]) {
+    const im = CORE_IMG[id]; if (!im) { g.restore(); return; }
+    const D = free ? r * 2.6 : r * 2.7, ey = CORES[id].eyes.reduce((a, e) => a + e[1], 0) / CORES[id].eyes.length;
+    const k = D / 512; g.translate(-256 * k, free ? -256 * k : -ey * k); g.scale(k, k); g.drawImage(im, 0, 0, 512, 512); ballLids(id, c);
+  } else {   // ほかの子の切り抜きコア
+    const S = SELF[id], sr = Math.max(S.rig.core.r[0], S.rig.core.r[1]), k = r / sr * (free ? 1 : 1.05), [x, y, w, h] = S.rig.parts.core, [scx, scy] = S.rig.core.c;
+    g.scale(k, k); g.translate(-scx, -scy); g.drawImage(S.img, x, y, w, h);
+  }
+  g.restore();
+}
+function drawChar(c, t, sel) {
+  const P = c.cur, R = c.rig, s = scaleOf(c), fy = R.foot_y;
+  const hipY = R.pivot.hip_L ? (R.pivot.hip_L[1] + R.pivot.hip_R[1]) / 2 : fy - 40, waist = [512, hipY];
+  // 座ったとき：おしりが床につくまで胴を下げる
+  const trunk = R.parts.body || R.parts.head, bodyBottom = trunk[1] + trunk[3];
+  const sitDrop = (fy - bodyBottom - 8) * P.sit;
+  const tw = 1 - 0.18 * Math.sin(c.turn * Math.PI);
+  g.save(); g.translate(c.x, c.y); g.scale(s * tw, s); g.translate(-512, -fy);
+  // 影
+  const air = Math.max(0, -P.jy) / 170;
+  g.save(); g.fillStyle = 'rgba(40,30,20,' + (0.2 - air * 0.1) + ')'; g.beginPath(); g.ellipse(512, fy - 6, 230 * (1 - air * 0.3), 34 * (1 - air * 0.3), 0, 0, 7); g.fill(); g.restore();
+  if (sel) { g.save(); g.strokeStyle = 'rgba(180,71,42,.55)'; g.lineWidth = 6 / s; g.setLineDash([16, 12]); g.beginPath(); g.ellipse(512, fy - 6, 270, 46, 0, 0, 7); g.stroke(); g.restore(); }
+  g.translate(0, P.jy);
+  const legs = () => {
+    for (const side of ['L', 'R']) {
+      const hp = R.pivot['hip_' + side], a = side === 'L' ? P.ll : P.lr, ly = side === 'L' ? P.lly : P.lry;
+      part(c, 'leg_' + side, () => {
+        if (P.sit > 0.01) {   // 前に投げ出した足：短く見えて、足先は床の上
+          const k = P.sit, fx = hp[0] + (side === 'L' ? -18 : 18) * k;
+          g.translate(0, ly); g.translate(fx, fy); g.scale(1 + 0.08 * k, 1 - 0.38 * k); g.translate(-fx, -fy); g.translate((side === 'L' ? -18 : 18) * k, 0);
+          rotAbout(hp[0], fy - 30, a + (side === 'L' ? 0.12 : -0.12) * k);
+        } else { g.translate(0, ly); rotAbout(hp[0], hp[1], a + P.lean * 0.5); }
+      });
+    }
+  };
+  const trunkT = () => {
+    g.translate(0, P.by + sitDrop);
+    rotAbout(waist[0], waist[1], P.roll + P.lean);
+    g.translate(waist[0], waist[1]); g.scale(1 / Math.sqrt(P.sq), P.sq); g.translate(-waist[0], -waist[1]);
+  };
+  const armT = side => rotAbout(R.pivot['shoulder_' + side][0], R.pivot['shoulder_' + side][1], side === 'L' ? P.al : P.ar);
+  const headT = () => { g.translate(0, P.hy); rotAbout(R.pivot.neck[0], R.pivot.neck[1], P.hr * (R.onepiece ? 0.5 : 1)); };
+  // つばさ・しっぽ・うしろの腕は体のうしろ
+  g.save(); trunkT();
+  for (const E of c.extras) part(c, E.name, () => rotAbout(E.pivot[0], E.pivot[1], E.kind === 'wing' ? -E.side * P.fl : P.tl));
+  if (c.def.backArm) { if (R.onepiece) headT(); part(c, c.def.backArm, () => armT(c.def.backArm.slice(-1))); }
+  g.restore();
+  if (P.sit < 0.5) legs();
+  // 胴から上
+  g.save(); trunkT();
+  part(c, 'body');
+  if (P.sit >= 0.5) { g.save(); g.translate(0, -(P.by + sitDrop)); legs(); g.restore(); }
+  // 頭（＋中のコア）
+  g.save(); headT();
+  g.drawImage(c.img.head, ...R.parts.head);
+  const co = c.core, e = co.t * co.t * (3 - 2 * co.t);
+  if (!co.out || co.t < 1) {
+    if (!co.out && co.t >= 1) { g.save(); mouthPath(c); g.clip(); if (!c.coreId) { g.fillStyle = '#0d0b0a'; g.fill(); } drawCore(c, t, 1, false); g.restore(); }
+    if (c.img.visor) g.drawImage(c.img.visor, ...R.parts.visor);   // 口の前の板（かいじゅう）
+  }
+  if (!R.onepiece) g.restore();   // 一体型の子は腕も頭（＝体）といっしょに揺れる
+  for (const sd of ['L', 'R']) if (c.def.backArm !== 'arm_' + sd) part(c, 'arm_' + sd, () => armT(sd));
+  if (R.onepiece) g.restore();
+  drawStuck(c);
+  g.restore(); g.restore();
+  // 外に出たコア（または飛んでいる途中）は画面座標で
+  if (co.out || co.t < 1) drawCoreFree(c, t, s);
+}
+function coreHomeScreen(c) {   // 口の中のコアの位置（画面座標、ざっくり）
+  const s = scaleOf(c), R = c.rig; return [c.x + (R.core.c[0] - 512) * s, c.y + (R.core.c[1] - R.foot_y) * s + c.cur.jy * s];
+}
+function drawCoreFree(c, t, s) {
+  const co = c.core, e = co.t * co.t * (3 - 2 * co.t), R = c.rig;
+  const home = coreHomeScreen(c), outPos = [c.x + (c.x < W / 2 ? 1 : -1) * 360 * s, c.y - R.core.r[1] * 0.8 * s];
+  let a = co.out ? home : [co.fx, co.fy], b = co.out ? outPos : home;
+  if (co.out) { co.fx = outPos[0]; co.fy = outPos[1]; }
+  let x = a[0] + (b[0] - a[0]) * e, y = a[1] + (b[1] - a[1]) * e - Math.sin(e * Math.PI) * 160 * s;
+  let sc = 0.8;
+  if (co.out && co.t >= 1) { const j = co.hop < 0.42 ? Math.sin(co.hop / 0.42 * Math.PI) * 60 * s : 0; y -= j; }
+  if (!co.out && co.t >= 1) return;
+  // 影
+  g.save(); g.fillStyle = 'rgba(40,30,20,.16)'; g.beginPath(); g.ellipse(co.out ? outPos[0] : x, c.y - 6 * s, 120 * s * sc, 20 * s * sc, 0, 0, 7); g.fill(); g.restore();
+  g.save(); g.translate(x, y); g.scale(s, s); g.translate(-R.core.c[0], -R.core.c[1]);
+  if (co.out && co.t >= 1) { g.translate(R.core.c[0], R.core.c[1]); g.rotate(Math.sin(t * 1.4) * 0.08); g.translate(-R.core.c[0], -R.core.c[1]); }
+  drawCore(c, t, sc, true); g.restore();
+}
+function drawBG() {
+  const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#f6f4ef'); gr.addColorStop(0.45, '#ebe7df'); gr.addColorStop(1, '#d9d3c7');
+  g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  g.fillStyle = 'rgba(120,100,70,.08)'; g.beginPath(); g.ellipse(W / 2, H * 0.72, W * 0.62, H * 0.26, 0, 0, 7); g.fill();
+}
+
+
+// ===== ここから放置ゲーム（2D版 2026-12-17） =====
+const V = '?v=33', CARD = id => 'cards/' + id + '.jpg' + V;
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const cname = id => (DB[id] || [])[2] || id, kind = id => (DB[id] || [])[0], attr = id => ((DB[id] || [])[4] || {})['属性'] || '';   // 知らないカード（SR など）が来ても止まらない
+// ---- くっつく部品の絵（キャンバスで描く。写真だと小さくて背景がじゃまなので記号っぽく） ----
+const SHAPE = { scrap_screw: ['bolt', '#8a4a2a'], scrap_goldbolt: ['bolt', '#d8a830'], scrap_silverbolt: ['bolt', '#c8ced8'], junk_bomb_bolt: ['bolt', '#6a3a22'],
+  scrap_wingnut: ['wing', '#8a5030'], scrap_gear: ['gear', '#9a7a50'], scrap_blackgear: ['gear', '#2a2630'], junk_bomb_gear: ['gear', '#3a3a40'], scrap_spring: ['spring', '#9aa0a8'],
+  scrap_plate: ['plate', '#7a4026'], scrap_hinge: ['hinge', '#a08050'], scrap_key: ['key', '#9a9aa2'], scrap_keys: ['keys', '#b8902c'], scrap_pin: ['pin', '#d0d4da'],
+  scrap_robot: ['robot', '#8a9098'], scrap_cotton: ['cotton', '#f2ece0'], scrap_zipper: ['zip', '#8a6a3a'], scrap_patch: ['patch', '#e8dcc0'], junk_patches: ['patches', '#c89a7a'],
+  junk_screws: ['bolts', '#8a4a2a'], junk_cottonplate: ['cplate', '#7a4026'] };
+function shade(c, k) { const n = parseInt(c.slice(1), 16), f = v => Math.max(0, Math.min(255, Math.round(v * k))); return `rgb(${f(n >> 16)},${f(n >> 8 & 255)},${f(n & 255)})`; }
+const PHOTO_OF = id => ITEMI[id] ? id : /gear|robot|wingnut/.test(id) ? 'scrap_blackgear' : /plate|hinge/.test(id) ? 'scrap_plate' : /cotton|patch|zipper/.test(id) ? 'junk_cottonplate' : 'scrap_silverbolt';
+function drawPart(id, x, y, r, rot, rare) {
+  g.save(); g.translate(x, y); g.rotate(rot); g.lineJoin = 'round'; g.lineCap = 'round';
+  g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = r * .25; g.shadowOffsetY = r * .12;
+  const ln = (w, c) => { g.lineWidth = w; g.strokeStyle = c; g.stroke(); };
+  if (rare) {   // レア：中身は回収するまでナイショ。金色に光る部品
+    const tw = performance.now() / 300, ph = ITEMI.scrap_goldbolt;
+    g.shadowColor = '#ffd84a'; g.shadowBlur = r * (.6 + .3 * Math.sin(tw)); g.shadowOffsetY = 0;
+    if (ph && ph.complete && ph.naturalWidth) { const k = r * 2.3 / ph.naturalWidth; g.drawImage(ph, -ph.naturalWidth * k / 2, -ph.naturalHeight * k / 2, ph.naturalWidth * k, ph.naturalHeight * k); }
+    g.shadowColor = 'transparent'; g.fillStyle = '#fff8c0'; for (let k = 0; k < 3; k++) { const a = tw + k * 2.1, d = r * 1.1; g.beginPath(); g.arc(Math.cos(a) * d, Math.sin(a) * d, r * .1 * (1 + Math.sin(tw * 2 + k)), 0, 7); g.fill(); }
+    g.restore(); return;
+  }
+  const ph = ITEMI[PHOTO_OF(id)]; if (ph && ph.complete && ph.naturalWidth && !rare) { const k = r * 2.1 / Math.max(ph.naturalWidth, ph.naturalHeight); g.drawImage(ph, -ph.naturalWidth * k / 2, -ph.naturalHeight * k / 2, ph.naturalWidth * k, ph.naturalHeight * k); g.restore(); return; }
+  const [sh, col] = SHAPE[id] || ['bolt', '#8a8f98'], dk = shade(col, .55), lt = shade(col, 1.25);
+  g.fillStyle = col; g.strokeStyle = dk; g.lineWidth = r * .09;
+  const bolt = (ox, oy, s) => { g.save(); g.translate(ox, oy); g.scale(s, s); g.beginPath(); g.rect(-r * .18, -r * .35, r * .36, r * 1.2); g.fill(); g.stroke(); g.shadowColor = 'transparent';
+    for (let k = 0; k < 5; k++) { g.beginPath(); g.moveTo(-r * .2, -r * .2 + k * r * .2); g.lineTo(r * .2, -r * .1 + k * r * .2); ln(r * .06, dk); }
+    g.beginPath(); for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; g.lineTo(Math.cos(a) * r * .45, -r * .55 + Math.sin(a) * r * .25); } g.closePath(); g.fillStyle = lt; g.fill(); ln(r * .08, dk); g.restore(); };
+  if (sh === 'bolt') bolt(0, 0, 1);
+  else if (sh === 'bolts') { bolt(-r * .35, r * .1, .7); bolt(r * .35, 0, .7); bolt(0, -r * .1, .8); }
+  else if (sh === 'wing') { g.beginPath(); g.ellipse(-r * .5, -r * .25, r * .35, r * .5, -.5, 0, 7); g.ellipse(r * .5, -r * .25, r * .35, r * .5, .5, 0, 7); g.fill(); g.stroke(); g.beginPath(); g.arc(0, r * .2, r * .38, 0, 7); g.fill(); g.stroke(); g.shadowColor = 'transparent'; g.beginPath(); g.arc(0, r * .2, r * .15, 0, 7); g.fillStyle = dk; g.fill(); }
+  else if (sh === 'gear') { g.beginPath(); const n = 10; for (let k = 0; k < n * 2; k++) { const a = k / (n * 2) * Math.PI * 2, rr = k % 2 ? r * .72 : r * .95; g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } g.closePath(); g.fill(); g.stroke(); g.shadowColor = 'transparent'; g.beginPath(); g.arc(0, 0, r * .28, 0, 7); g.fillStyle = dk; g.fill(); if (id === 'junk_bomb_gear') { g.fillStyle = '#ff3a2a'; g.beginPath(); g.arc(r * .45, -r * .1, r * .1, 0, 7); g.fill(); } }
+  else if (sh === 'spring') { g.beginPath(); for (let k = 0; k <= 12; k++) g.lineTo((k % 2 ? 1 : -1) * r * .4, -r * .8 + k * r * .135); ln(r * .16, dk); g.shadowColor = 'transparent'; g.beginPath(); for (let k = 0; k <= 12; k++) g.lineTo((k % 2 ? 1 : -1) * r * .4, -r * .8 + k * r * .135); ln(r * .09, col); }
+  else if (sh === 'plate' || sh === 'cplate') { g.beginPath(); g.moveTo(-r * .8, -r * .6); g.lineTo(r * .7, -r * .7); g.lineTo(r * .85, r * .6); g.lineTo(-r * .7, r * .7); g.closePath(); g.fill(); g.stroke(); g.shadowColor = 'transparent'; g.fillStyle = dk; for (const [a, b] of [[-.55, -.4], [.5, -.45], [.6, .4], [-.45, .45]]) { g.beginPath(); g.arc(a * r, b * r, r * .08, 0, 7); g.fill(); }
+    if (sh === 'cplate') { g.fillStyle = '#f4eee2'; for (const [a, b, c] of [[-.2, -.1, .35], [.2, .1, .3], [0, .3, .28]]) { g.beginPath(); g.arc(a * r, b * r, c * r, 0, 7); g.fill(); } } }
+  else if (sh === 'hinge') { g.beginPath(); g.rect(-r * .75, -r * .6, r * .65, r * 1.2); g.rect(r * .1, -r * .6, r * .65, r * 1.2); g.fill(); g.stroke(); g.shadowColor = 'transparent'; g.beginPath(); g.rect(-r * .12, -r * .65, r * .24, r * 1.3); g.fillStyle = lt; g.fill(); g.stroke(); g.fillStyle = dk; for (const a of [-.45, .45]) for (const b of [-.3, .3]) { g.beginPath(); g.arc(a * r, b * r, r * .08, 0, 7); g.fill(); } }
+  else if (sh === 'key') { g.beginPath(); g.ellipse(-r * .4, -r * .3, r * .35, r * .45, 0, 0, 7); g.ellipse(r * .4, -r * .3, r * .35, r * .45, 0, 0, 7); g.fill(); g.stroke(); g.beginPath(); g.rect(-r * .12, -r * .2, r * .24, r * 1); g.fill(); g.stroke(); g.shadowColor = 'transparent'; g.fillStyle = dk; for (const a of [-.4, .4]) { g.beginPath(); g.arc(a * r, -r * .3, r * .13, 0, 7); g.fill(); } }
+  else if (sh === 'keys') { g.beginPath(); g.arc(0, -r * .5, r * .3, 0, 7); ln(r * .1, col); g.shadowColor = 'transparent'; for (const a of [-.5, 0, .5]) { g.save(); g.rotate(a); g.beginPath(); g.arc(0, -r * .05, r * .14, 0, 7); g.moveTo(0, r * .08); g.lineTo(0, r * .8); g.lineTo(r * .15, r * .8); ln(r * .1, col); g.restore(); } }
+  else if (sh === 'pin') { g.beginPath(); g.moveTo(-r * .7, r * .2); g.lineTo(r * .6, r * .2); g.arc(r * .6, 0, r * .2, Math.PI / 2, -Math.PI / 2, true); g.lineTo(-r * .5, -r * .2); ln(r * .1, col); g.shadowColor = 'transparent'; g.beginPath(); g.rect(-r * .8, -r * .3, r * .3, r * .6); g.fillStyle = '#b8bcc4'; g.fill(); }
+  else if (sh === 'robot') { g.beginPath(); g.rect(-r * .5, -r * .6, r, r * .8); g.fill(); g.stroke(); g.beginPath(); g.rect(-r * .4, r * .2, r * .2, r * .55); g.rect(r * .2, r * .2, r * .2, r * .55); g.fill(); g.stroke(); g.shadowColor = 'transparent'; g.fillStyle = '#3ac8ff'; for (const a of [-.2, .2]) { g.beginPath(); g.arc(a * r, -r * .25, r * .1, 0, 7); g.fill(); } }
+  else if (sh === 'cotton') { g.fillStyle = col; for (const [a, b, c] of [[-.35, .05, .45], [.3, -.05, .45], [0, -.35, .42], [0, .3, .4]]) { g.beginPath(); g.arc(a * r, b * r, c * r, 0, 7); g.fill(); } g.shadowColor = 'transparent'; g.fillStyle = '#fff'; g.beginPath(); g.arc(-r * .1, -r * .3, r * .2, 0, 7); g.fill(); }
+  else if (sh === 'zip') { g.beginPath(); g.rect(-r * .3, -r * .85, r * .6, r * 1.7); g.fillStyle = '#4a3a2a'; g.fill(); g.shadowColor = 'transparent'; g.fillStyle = '#d8b860'; for (let k = 0; k < 8; k++) { g.fillRect((k % 2 ? 0 : -r * .12), -r * .75 + k * r * .2, r * .12, r * .1); } g.beginPath(); g.rect(-r * .18, r * .2, r * .36, r * .5); g.fillStyle = '#c8a040'; g.fill(); g.stroke(); }
+  else if (sh === 'patch' || sh === 'patches') { const one = (ox, oy, c2, a) => { g.save(); g.translate(ox, oy); g.rotate(a); g.beginPath(); g.rect(-r * .6, -r * .5, r * 1.2, r); g.fillStyle = c2; g.fill(); g.setLineDash([r * .12, r * .08]); g.strokeStyle = shade(c2, .5); g.lineWidth = r * .06; g.strokeRect(-r * .5, -r * .4, r, r * .8); g.restore(); };
+    if (sh === 'patch') { one(0, 0, col, 0); g.shadowColor = 'transparent'; g.fillStyle = '#2a7ac8'; g.font = `900 ${r * .35}px system-ui`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('BL', 0, 0); } else { one(-r * .2, r * .15, '#c89a7a', -.2); one(r * .2, -r * .15, '#7a8ab8', .25); } }
+  g.restore();
+}
+const isRareCard = id => id.startsWith('parts_') || id.startsWith('sb_') || ['金', '銀', '黒サビ'].includes(attr(id)) || id.startsWith('junk_bomb') || kind(id) === 'magne';
+const PLACES = {
+  yard: { name: 'ガラクタ工作室', sub: '歯車の棚とミシン。ネジ・バネ・鉄板・わた', bg: 'atelier', hf: .19, fl: [.62, .98], sky: ['#7d8a96', '#4a525c'], floor: ['#5a4e44', '#2a2420'],
+    common: [['scrap_screw', 10], ['scrap_wingnut', 5], ['scrap_spring', 5], ['scrap_plate', 3], ['scrap_hinge', 3], ['scrap_keys', 2], ['junk_screws', 2], ['scrap_cotton', 2]],
+    rare: [['scrap_goldbolt', 4], ['scrap_silverbolt', 4], ['junk_bomb_bolt', 3], ['parts_junk', 2], ['parts_kaiju', 2], ['parts_iron', 2], ['sb_kaiju', 2], ['parts_goldkaiju', .6]] },
+  workshop: { name: '古い工房', sub: '歯車とゼンマイ。こわれたロボも', bg: 'workshop', hf: .17, fl: [.64, .98], sky: ['#8a6a4a', '#3a2818'], floor: ['#4a3624', '#1e140c'],
+    common: [['scrap_gear', 8], ['scrap_key', 4], ['scrap_hinge', 5], ['scrap_pin', 5], ['scrap_robot', 3], ['scrap_screw', 5], ['scrap_spring', 3]],
+    rare: [['junk_bomb_gear', 3], ['parts_armor', 2], ['parts_glove', 2], ['parts_dragon', 2], ['parts_pinkbear2', 2], ['sb_armor', 2], ['scrap_goldbolt', 2], ['parts_silverdragon', .5], ['parts_golddragon', .3]] },
+  sewing: { name: '紡績工場', sub: '糸車と織り機。布・わた・ファスナー', bg: 'textile', hf: .19, fl: [.62, .98], sky: ['#c89aa0', '#5a3038'], floor: ['#6a4a4e', '#2a1a1e'],
+    common: [['scrap_cotton', 9], ['scrap_zipper', 7], ['scrap_patch', 3], ['junk_patches', 3], ['junk_cottonplate', 3], ['scrap_pin', 3]],
+    rare: [['parts_bear', 3], ['parts_pinkbear', 3], ['parts_rabbit', 3], ['parts_navy', 2], ['sb_bear', 2], ['sb_rabbit', 2], ['sb_pinkbear', 2], ['parts_egg', 2], ['parts_moss', 2]] },
+  lab: { name: '研究所の実験室', sub: 'BAYSIDE LABORATORY の実験室。夜は明かりが消える。あやしい黒い部品', bg: 'lab', bgN: 'labnight', hf: .2, fl: [.66, .98], sky: ['#4a5a7a', '#141a2c'], floor: ['#283044', '#0c0e16'],
+    common: [['scrap_patch', 6], ['scrap_screw', 6], ['scrap_keys', 3], ['scrap_zipper', 3], ['scrap_robot', 2], ['scrap_gear', 3]],
+    rare: [['scrap_blackgear', 6], ['parts_blackjunk', 1.5], ['parts_blacknavy', 1.5], ['parts_blackdragon', 1.5], ['parts_blackpinkbear2', 1.5], ['sb_blackjunk', 1], ['parts_purple', 2]] },
+  mine: { name: '採掘場', sub: '鉱山のガラクタ山。鉄板と金・銀のボルトがねむる', bg: 'mine', hf: .13, fl: [.58, .97], sky: ['#c09070', '#6a4430'], floor: ['#7a5438', '#3a2418'],
+    common: [['scrap_screw', 8], ['scrap_plate', 6], ['scrap_spring', 4], ['scrap_wingnut', 4], ['junk_screws', 3], ['scrap_hinge', 2]],
+    rare: [['scrap_goldbolt', 5], ['scrap_silverbolt', 5], ['scrap_blackgear', 2], ['parts_iron', 2], ['parts_kaiju', 2], ['sb_iron', 1.5], ['parts_goldkaiju', .8]] },
+  necropsy: { name: '解剖室', sub: 'こわれた子を分解する部屋。専用パーツが出やすい', bg: 'necropsy', hf: .2, fl: [.68, .98], sky: ['#5a5e60', '#1c1e20'], floor: ['#3a3c3c', '#141616'],
+    common: [['scrap_screw', 6], ['scrap_zipper', 4], ['scrap_cotton', 4], ['scrap_patch', 3], ['scrap_hinge', 3], ['scrap_pin', 3], ['junk_patches', 2]],
+    rare: [['parts_junk', 2], ['parts_bear', 2], ['parts_rabbit', 2], ['parts_glove', 2], ['parts_egg', 2], ['parts_moss', 2], ['parts_pinkbear', 1.5], ['parts_purple', 1.5], ['parts_navy', 1.5], ['parts_blackjunk', .6], ['parts_golddragon', .3]] },
+};
+// 背景画・部品の写真
+const BGI = {}, ITEMI = {};
+const bgOf = P => P.bgN && ((h => h < 6 || h >= 18)(new Date().getHours())) ? P.bgN : P.bg;
+for (const k of ['atelier', 'workshop', 'textile', 'lab', 'labnight', 'mine', 'necropsy']) { const im = new Image(); im.src = 'bg/' + k + '.jpg'; BGI[k] = im; }
+for (const k of ['scrap_goldbolt', 'scrap_silverbolt', 'scrap_blackgear', 'scrap_plate', 'junk_cottonplate']) { const im = new Image(); im.src = 'items/' + k + '.png'; ITEMI[k] = im; }
+// ---- セーブ（バトルの ms_cards と同じ名前。別アーティファクトなので今は別々に保存される） ----
+const SKEY = 'ms_idle2d_v1', CKEY = 'ms_cards';
+const BASE_MIN = 6, BASE_BAG = 10, BASE_RARE = 0.05, FUSE_N = 10;
+let S = (() => { try { const s = JSON.parse(localStorage.getItem(SKEY)); if (s && s.plush) { s.speed = 1; return s; } } catch (e) { } return { plush: 'junk', place: 'yard', last: Date.now(), acc: 0, bag: [], equip: [], speed: 1, seen: {}, mood: 50, total: 0 }; })();
+S.party = S.party || []; S.lv = S.lv || {};
+const save = () => localStorage.setItem(SKEY, JSON.stringify(S));
+// ---- 成長とチーム：拾うたびに経験値（チーム全員）。Lv でポケットが増え、Lv3 でレア、Lv6 で金・銀・漆黒のレアが拾えるように ----
+const canUse = t => !!MS.owned()[t];   // アプリ版では「持っている子だけ」に差しかえ
+function evolveOwned(from, to) { const o = MS.owned(); if (o[from] > 1) o[from]--; else delete o[from]; o[to] = (o[to] || 0) + 1; localStorage.setItem('ms_owned', JSON.stringify(o)); MS.addCards([to]); }   // アプリ版では持ち物を入れかえる
+const MAT = id => /gold/.test(id) ? 'gold' : /silver/.test(id) ? 'silver' : /black/.test(id) ? 'black' : '', MATN = { gold: '金', silver: '銀', black: '黒サビ' };
+const EVO = { kaiju: { gold: 'goldkaiju' }, dragon: { gold: 'golddragon', silver: 'silverdragon', black: 'blackdragon' }, junk: { black: 'blackjunk' }, navy: { black: 'blacknavy' }, pinkbear2: { black: 'blackpinkbear2' } };
+const FOOD = id => !!DB[id] && ['scrap', 'junk'].includes(kind(id));
+const FOODXP = id => (MAT(id) ? 20 : id.startsWith('parts_') ? 15 : id.startsWith('sb_') ? 10 : 2 + 2 * ((DB[id] || [])[1] || 1));
+const LV_XP = [0, 15, 40, 80, 130, 200, 280, 380, 500, 650], LV_MAX = LV_XP.length;
+const lvOf = t => { const x = S.lv[t] || 0; let l = 1; while (l < LV_MAX && x >= LV_XP[l]) l++; return l; };
+const team = () => [S.plush, ...S.party.filter(t => t !== S.plush && canUse(t))].slice(0, 3);
+const pocketOf = t => 8 + 2 * (lvOf(t) - 1);
+const teamLv = () => Math.max(...team().map(lvOf));
+const LV_UNLOCK = { 3: 'レアアイテムが拾えるように！', 6: '金・銀・漆黒のレアも拾えるように！', 8: 'レア率 +2%', 10: 'さいだいレベル！' };
+const lvLine = t => { const l = lvOf(t); return l >= LV_MAX ? `Lv${l}（MAX）` : `Lv${l}　次まで ${LV_XP[l] - (S.lv[t] || 0)}`; };
+const cards = () => { try { return JSON.parse(localStorage.getItem(CKEY) || '{}'); } catch (e) { return {}; } };
+const saveCards = c => localStorage.setItem(CKEY, JSON.stringify(c));
+function effects() {
+  const e = { iron: 1, cloth: 1, speed: 1, bag: 0, rare: 0, list: [] };
+  for (const id of S.equip) {
+    const a = attr(id);
+    if (id === 'scrap_gear') { e.speed *= 1.25; e.list.push('はぐるま：集める速さ +25%'); }
+    else if (id === 'scrap_keys' || id === 'scrap_zipper') { e.bag += 3; e.list.push(cname(id) + '：ポケット +3'); }
+    else if (['金', '銀', '黒サビ'].includes(a) || id.startsWith('parts_')) { e.rare += .03; e.list.push(cname(id) + '：レア率 +3%'); }
+    else if (a === '鉄' || id === 'junk_screws') { e.iron *= 1.6; e.list.push(cname(id) + '：金属系が出やすい'); }
+    else if (a === '布' || id === 'junk_patches' || id === 'junk_cottonplate') { e.cloth *= 1.6; e.list.push(cname(id) + '：布系が出やすい'); }
+    else { e.rare += .01; e.list.push(cname(id) + '：レア率 +1%'); }
+  }
+  const n = team().length; if (n > 1) { e.speed *= 1 + .4 * (n - 1); e.list.push(`なかま ${n}体：集める速さ +${40 * (n - 1)}%`); }
+  return e;
+}
+const interval = () => BASE_MIN * 60000 / effects().speed;
+const bagMax = () => team().reduce((a, t, i) => a + (i ? Math.floor(pocketOf(t) / 2) : pocketOf(t)), 0) + effects().bag;
+const rareRate = () => teamLv() < 3 ? 0 : BASE_RARE + effects().rare + (S.mood >= 80 ? .02 : 0) + (teamLv() >= 8 ? .02 : 0);
+function pickW(list, mul) { let t = 0; const w = list.map(([id, n]) => { t += n * (mul ? mul(id) : 1); return t; }); const r = Math.random() * t; return list[w.findIndex(x => x >= r)][0]; }
+function gatherOne() {
+  const P = PLACES[S.place], e = effects(), rare = Math.random() < rareRate();
+  const mul = id => (attr(id) === '鉄' || id === 'junk_screws' ? e.iron : 1) * (attr(id) === '布' || id === 'junk_patches' ? e.cloth : 1);
+  const RL = P.rare.filter(([id]) => teamLv() >= 6 || !/gold|silver|black/.test(id));
+  const id = rare && RL.length ? pickW(RL) : pickW(P.common, mul);
+  return { id, rare: isRareCard(id), u: Math.random(), v: Math.random(), r: Math.random() * 1.2 - .6, at: Date.now() };
+}
+function tick(show) {
+  const now = Date.now(); S.acc += (now - S.last) * S.speed; S.last = now;
+  const iv = interval(), got = [];
+  const lv0 = Object.fromEntries(team().map(t => [t, lvOf(t)]));
+  while (S.acc >= iv && S.bag.length < bagMax()) { S.acc -= iv; const it = gatherOne(); S.bag.push(it); got.push(it); for (const t of team()) S.lv[t] = (S.lv[t] || 0) + (it.rare ? 3 : 1); }
+  for (const t of team()) { const l = lvOf(t); if (l > lv0[t]) setTimeout(() => { toast(`<b>${(CHARS.find(d => d.tag === t) || {}).label || t}</b> が Lv${l} になった！<br>ポケット ${pocketOf(t)}${LV_UNLOCK[l] ? '・' + LV_UNLOCK[l] : ''}`); if (C && t === S.plush) play(C, 'joy'); }, 300); }
+  if (S.bag.length >= bagMax()) S.acc = 0;
+  if (got.length) { save(); if (show) for (const it of got) gotFx(it); }
+  return got;
+}
+// ---- 2D：1体だけ。床の範囲と大きさ ----
+let C = null, loading = null, F = [];   // F = いっしょに来た なかま（後ろをついて歩く）
+const SITI = {}; const sitImg = t => { if (!SITI[t]) { const im = new Image(); im.src = 'battle/ch/' + t + '_sit.webp?v=1219c'; SITI[t] = im; } return SITI[t]; };
+let funT = 8, restT = 0, napT = 40;   // ときどき喜ぶ・おすわりで休む
+const FUN = [['joy', 'ふんふん♪'], ['jump', 'よいしょっ'], ['wave', 'おーい！'], ['joy', 'ネジみっけ'], ['jump', 'ぴょん！']];
+const LAND = () => W > H && H < 600, XR = () => LAND() ? W - Math.min(330, W * .42) : W;   // 横画面はボタンを右に寄せて、左を舞台に
+const barH = () => LAND() ? 0 : document.getElementById('bar').offsetHeight;
+const PH = () => Math.min(H * 0.42, XR() * 0.72);   // ぬいぐるみの手前での高さ（画面px）
+// 背景は「背景の中のキャラ」とぬいぐるみが同じくらいの大きさになるまで拡大（D=背景の1辺）。世界の座標＝拡大した背景の座標
+const WD = () => { const P = PLACES[S.place]; return Math.max(PH() / (P.hf || .2), H * 1.08, XR() * 1.35, W * 1.2); };
+const cam = { x: 0, y: 0, ok: false };
+const FL0 = () => WD() * (PLACES[S.place].fl || [.6, .97])[0], FL1 = () => Math.min(WD() * (PLACES[S.place].fl || [.6, .97])[1], WD() - barH() - 12);
+const WX0 = () => WD() * .04, WX1 = () => Math.min(WD() * .96, WD() - (W - XR()) - XR() * .12);
+const SC = c => WD() * (PLACES[S.place].hf || .2) / c.hgt * (0.62 + 0.38 * Math.max(0, Math.min(1, (c.y - FL0()) / Math.max(1, FL1() - FL0())))) * (c.def.sz || 1);
+function camTarget() {   // 端に近づいたらカメラが動く（左右は 28〜72% の外へ出たら押す）、たては足もとが画面の下のほうに来るように
+  const vw = XR(), D = WD(); let x = cam.x, y = C ? C.y - (H - barH()) * .86 : D - H;
+  if (C) { const sx = C.x - cam.x; if (sx < vw * .28) x = C.x - vw * .28; else if (sx > vw * .72) x = C.x - vw * .72; }
+  return [Math.max(0, Math.min(D - W, x)), Math.max(0, Math.min(D - H, y))];
+}
+function camUpdate(dt, snap) { const [x, y] = camTarget(); const k = snap || !cam.ok ? 1 : Math.min(1, dt * 3.2); cam.x += (x - cam.x) * k; cam.y += (y - cam.y) * k; cam.ok = true; }
+async function loadPlush(tag) {
+  const def = CHARS.find(d => d.tag === tag) || CHARS[0]; const my = loading = def.tag;
+  $('#load').style.display = 'flex';
+  const c = await makeChar(def); if (loading !== my) return;
+  c.x = WD() * (.3 + Math.random() * .4); c.y = FL0() + (FL1() - FL0()) * .75; c.act = 'stroll'; c.at = 0; C = c; cam.ok = false; lastD = 0; camUpdate(0, true); $('#load').style.display = 'none'; drawHUD();
+  loadParty();
+}
+async function loadParty() {
+  const want = team().slice(1), my = want.join(','); F = F.filter(f => want.includes(f.tag));
+  for (const t of want) { if (F.some(f => f.tag === t)) continue; const def = CHARS.find(d => d.tag === t); if (!def) continue; const f = await makeChar(def); if (team().slice(1).join(',') !== my || !C) return;
+    f.tag = t; f.x = C.x + (F.length % 2 ? 1 : -1) * WD() * .08; f.y = Math.min(FL1(), C.y + 20); f.act = 'stroll'; f.at = 0; f.off = (F.length % 2 ? 1 : -1) * (.09 + .05 * F.length); F.push(f); }
+}
+// 拾ったパーツを胴のまわりにくっつける（rig 座標）。描くのは drawChar の中（胴といっしょに揺れる）
+function drawStuck(c) {
+  if (c !== C || !S.bag.length) return; const R = c.rig, tr = R.parts.body || R.parts.head, hd = R.parts.head;
+  const x0 = Math.min(tr[0], hd[0]), x1 = Math.max(tr[0] + tr[2], hd[0] + hd[2]), y0 = R.parts.body ? tr[1] - tr[3] * .1 : hd[1] + hd[3] * .45, y1 = tr[1] + tr[3] * .92;
+  const cx = (x0 + x1) / 2, hw = (x1 - x0) * .4, r = Math.max(48, (x1 - x0) * .12);
+  const now = Date.now();
+  for (const it of S.bag) { const x = cx + (it.u * 2 - 1) * hw, y = y0 + (y1 - y0) * (.15 + it.v * .75), q = it.at ? Math.min(1, (now - it.at) / 450) : 1, pop = q < 1 ? q * (1 + Math.sin(q * Math.PI) * .5) : 1;
+    if (!it.rare) for (let k = 0; k < 2; k++) { const a = it.r * 7 + k * 2.6, d = r * (1 + k * .3); drawPart(k ? 'scrap_gear' : 'scrap_screw', x + Math.cos(a) * d, y + Math.sin(a) * d * .8, r * .5 * pop, a, false); }
+    drawPart(it.id, x, y, (it.rare ? r * 1.25 : r) * pop, it.r, it.rare); }
+}
+function drawPlace() {
+  const P = PLACES[S.place], bi = P.bg && BGI[bgOf(P)], D = WD();
+  g.fillStyle = '#100c0a'; g.fillRect(0, 0, W, H);
+  if (bi && bi.complete && bi.naturalWidth) g.drawImage(bi, -cam.x, -cam.y, D, D);
+  else { const gr = g.createLinearGradient(0, -cam.y, 0, D - cam.y); gr.addColorStop(0, P.sky[0]); gr.addColorStop(.6, P.sky[1]); gr.addColorStop(.6, P.floor[0]); gr.addColorStop(1, P.floor[1]); g.fillStyle = gr; g.fillRect(0, 0, W, H); }
+  const sh = g.createLinearGradient(0, 0, 0, H); sh.addColorStop(0, 'rgba(10,8,6,.05)'); sh.addColorStop(.6, 'rgba(10,8,6,.12)'); sh.addColorStop(1, 'rgba(10,8,6,.45)'); g.fillStyle = sh; g.fillRect(0, 0, W, H);
+  if (C) { const s = SC(C) * C.hgt; g.fillStyle = 'rgba(0,0,0,.32)'; g.beginPath(); g.ellipse(C.x - cam.x, C.y - cam.y, s * .34, s * .06, 0, 0, 7); g.fill(); }
+}
+// ---- 吹き出し・ポップ ----
+function headPos() { if (!C) return [W / 2, H / 2]; const s = SC(C); return [C.x - cam.x, C.y - cam.y - C.hgt * s - 8 + (C.cur.jy || 0) * s]; }
+function popAt(txt, r) { const [x, y] = headPos(); const d = document.createElement('div'); d.className = 'pop' + (r ? ' r' : ''); d.textContent = txt; d.style.left = x + 'px'; d.style.top = y + 'px'; document.body.appendChild(d); setTimeout(() => d.remove(), 1500); }
+let bubT = 0; function say(t, ms = 1800) { const b = $('#bub'); b.textContent = t; b.classList.add('on'); bubT = ms / 1000; }
+function gotFx(it) { if (it.rare) { popAt('なにか光るものを拾った！', 1); say('みてみて！'); if (C) play(C, 'joy'); } else { popAt('+ ' + cname(it.id)); if (C && !C.rest && C.act === 'stroll' && Math.random() < .3) { play(C, 'jump'); C.after = 'stroll'; } } }
+function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.innerHTML = t; document.body.appendChild(d); setTimeout(() => d.remove(), 3500); }
+const fmt = ms => { const s = Math.ceil(ms / 1000); return s >= 3600 ? `${s / 3600 | 0}時間${(s % 3600) / 60 | 0}分` : s >= 60 ? `${s / 60 | 0}分${s % 60}秒` : `${s}秒`; };
+function drawHUD() {
+  const P = PLACES[S.place], n = S.bag.length, m = bagMax(), full = n >= m;
+  $('#plName').textContent = `${(CHARS.find(d => d.tag === S.plush) || {}).label || ''} Lv${lvOf(S.plush)}${team().length > 1 ? ' ＋なかま' + (team().length - 1) : ''} ＠ ${P.name}`; $('#plSub').textContent = P.sub;
+  $('#meter .bar i').style.width = (n / m * 100) + '%'; $('#meter .bar').classList.toggle('full', full);
+  $('#mTx').textContent = `ポケット ${n}/${m}` + (S.bag.some(x => x.rare) ? '　レアあり？' : '');
+  $('#mNext').textContent = full ? 'いっぱい！回収してね' : `次の1個まで ${fmt(Math.max(0, (interval() - S.acc) / S.speed))}`;
+  $('#collect').disabled = !n; $('#collect').innerHTML = n ? `<img class="ic" src="icons/magnet.png" alt="">回収する（${n}枚）` : '<img class="ic" src="icons/magnet.png" alt="">まだ何も拾っていない';
+  $('#spd').innerHTML = '<img class="ic" src="icons/gear.png" alt="">×' + S.speed; { const P = PLACES[S.place], e = $('#plcIc'); if (e) e.style.backgroundImage = `url(bg/${bgOf(P)}.jpg)`; } $('#cardsN').innerHTML = '<img class="ic" src="icons/card.png" alt="">' + Object.values(cards()).reduce((a, b) => a + b, 0) + '枚';
+}
+// ---- ループ：重いほどゆっくり・かたむく、レアを持つと ときどき自慢げに跳ねる ----
+let last = performance.now(), proudT = 4, lastD = 0;
+// おさんぽ：近くをうろうろ、ときどき遠く（画面の外）まで歩いていく → 背景がスクロール
+function strollNext() { const far = Math.random() < .35, vw = XR(), x = far ? WX0() + Math.random() * (WX1() - WX0()) : C.x + (Math.random() * 2 - 1) * vw * .45;
+  walkTo(C, Math.max(WX0(), Math.min(WX1(), x)), FL0() + Math.random() * (FL1() - FL0())); }
+function drawOne(C, tag, t) {
+  const si = C.rest && sitImg(tag);
+  if (si && si.complete && si.naturalWidth) {
+    const s = SC(C), h = C.hgt * s * .8, w = h * si.naturalWidth / si.naturalHeight, br = 1 + Math.sin(t * 2.2) * .015;
+    g.save(); g.globalAlpha = .28; g.fillStyle = '#000'; g.beginPath(); g.ellipse(C.x, C.y, w * .42, w * .09, 0, 0, Math.PI * 2); g.fill(); g.restore();
+    g.save(); g.translate(C.x, C.y); g.scale(1 / br * 1.0 + (br - 1) * .3, br); g.drawImage(si, -w / 2, -h, w, h); g.restore();
+    if (C.rest === 'standby' || C.rest === 'nap') { g.save(); g.fillStyle = '#fff'; g.strokeStyle = '#0009'; g.lineWidth = 4; g.font = `900 ${Math.round(h * .12)}px Bungee, system-ui`; for (let i = 0; i < 3; i++) { const k = ((t * .5 + i / 3) % 1); g.globalAlpha = Math.sin(k * Math.PI); const zx = C.x + w * (.28 + k * .25), zy = C.y - h * (.9 + k * .35); g.strokeText('Z', zx, zy); g.fillText('Z', zx, zy); } g.restore(); }
+  } else drawChar(C, t, false);
+}
+function loop(now) {
+  requestAnimationFrame(loop); const dt = Math.min(0.05, (now - last) / 1000); last = now; const t = now / 1000;
+  g.setTransform(DPR, 0, 0, DPR, 0, 0); drawPlace(); if (!C) return;
+  const load = S.bag.length / bagMax(), heavy = 1 - load * .65;
+  { const D = WD(); if (lastD && D !== lastD) { const k = D / lastD; for (const c of [C, ...F]) { c.x *= k; c.y *= k; if (c.tx !== null) { c.tx *= k; c.ty *= k; } } cam.x *= k; cam.y *= k; } lastD = D; }
+  for (const f of F) {   // なかま：リーダーからはなれたら追いかける。リーダーが休むと いっしょに休む
+    f.rest = C.rest; if (f.rest) { f.tx = null; } else {
+      const gx = C.x + f.off * WD(), d = Math.hypot(f.x - gx, f.y - C.y);
+      if (f.act === 'stroll' && (d > WD() * .1 || (f.tx === null && f.at > 3 + Math.random() * 3))) { walkTo(f, Math.max(WX0(), Math.min(WX1(), gx + (Math.random() - .5) * WD() * .05)), Math.max(FL0(), Math.min(FL1(), C.y + (Math.random() - .3) * (FL1() - FL0()) * .3))); f.at = 0; }
+      if (f.act === 'stroll' && f.tx === null && Math.random() < dt * .05) { play(f, Math.random() < .5 ? 'joy' : 'jump'); f.after = 'stroll'; } }
+    update(f, dt * (f.tx !== null ? heavy * 1.1 : 1), t); f.wob = C.wob; }
+  if (C.y > FL1() || C.y < FL0() || C.x < WX0() || C.x > WX1()) { C.y = Math.max(FL0(), Math.min(FL1(), C.y)); C.x = Math.max(WX0(), Math.min(WX1(), C.x)); C.tx = null; }
+  if (C.act === 'stroll' && C.tx === null && C.at > 2.4 && !C.rest) { strollNext(); C.at = 0; }
+  const ox = C.x, oy = C.y; update(C, dt * (C.tx !== null ? heavy : 1), t);
+  if (C.tx !== null) { C.x = ox + (C.x - ox); C.y = oy + (C.y - oy); }
+  C.wob = load * .1 * Math.sin(t * 1.3); C.heavy = load * .05;   // 重くてふらふら・少しつぶれる（pose で足す）
+  if (S.bag.some(x => x.rare) && !C.rest) { proudT -= dt; if (proudT < 0 && C.act === 'stroll') { play(C, Math.random() < .5 ? 'joy' : 'wave'); C.after = 'stroll'; say(Math.random() < .5 ? 'えっへん' : 'いいもの拾った！'); proudT = 7 + Math.random() * 6; } }
+  // おすわり・スタンバイ: ポケットがいっぱい → 座りの絵で休む（Zz）。たくさん持つと ときどき ひと休み
+  const full = S.bag.length >= bagMax();
+  if (full && !C.rest && C.act !== 'jump' && C.act !== 'joy') { C.rest = 'standby'; C.tx = null; say('いっぱい…ひと休み。回収してね', 2600); }
+  if (!full && C.rest === 'standby') C.rest = null;
+  if (!C.rest && C.act === 'stroll' && load >= .5) { napT -= dt; if (napT < 0) { C.rest = 'nap'; C.tx = null; restT = 6 + Math.random() * 5; napT = 45 + Math.random() * 40; say('ちょっと休けい', 1600); } }
+  if (C.rest === 'nap') { restT -= dt; if (restT < 0) { C.rest = null; play(C, 'jump'); C.after = 'stroll'; say('よし、もうひとがんばり！'); } }
+  if (!C.rest && C.act === 'stroll' && !S.bag.some(x => x.rare)) { funT -= dt; if (funT < 0) { const [a, w] = FUN[Math.floor(Math.random() * FUN.length)]; play(C, a); C.after = 'stroll'; say(w, 1400); funT = 9 + Math.random() * 12; } }
+  camUpdate(dt); g.save(); g.translate(-cam.x, -cam.y);
+  for (const c of [C, ...F].sort((a, b) => a.y - b.y)) drawOne(c, c === C ? S.plush : c.tag, t);
+  g.restore();
+  if (bubT > 0) { bubT -= dt; const [x, y] = headPos(); const b = $('#bub'); b.style.left = x + 'px'; b.style.top = (y - 6) + 'px'; if (bubT <= 0) b.classList.remove('on'); }
+}
+cv.addEventListener('pointerup', e => {
+  if (!C) return; const s = SC(C), x = e.clientX + cam.x, y = e.clientY + cam.y; if (e.clientX > XR()) return;
+  if (Math.abs(x - C.x) < 260 * s && y < C.y && y > C.y - C.hgt * s) { if (C.rest === 'standby') { say('むにゃ…ポケットいっぱい。回収して〜', 2000); return; } if (C.rest === 'nap') { C.rest = null; napT = 60; } play(C, 'joy'); C.after = 'stroll'; S.mood = Math.min(100, S.mood + 1); say(S.bag.length ? `${S.bag.length}個 もってるよ` : 'いってくるね'); return; }
+  if (C.rest) return;
+  if (y > FL0() - 40) walkTo(C, Math.max(WX0(), Math.min(WX1(), x)), y);
+});
+// ---- 回収 ----
+let RV = null;
+function collect() {
+  tick(false); if (!S.bag.length) return;
+  RV = { items: S.bag.splice(0).sort(() => Math.random() - .5), open: 0 };
+  S.total += RV.items.length; S.mood = Math.min(100, S.mood + 5);
+  const c = cards(); for (const it of RV.items) { c[it.id] = (c[it.id] || 0) + 1; S.seen[it.id] = 1; } saveCards(c); save(); drawHUD();
+  const P = $('#pick'); P.className = 'on';
+  P.querySelector('.ph').textContent = `ガラクタ ${RV.items.length}個 → カードに換金！ めくるカードを えらんでね`;
+  P.querySelector('.pg').innerHTML = RV.items.map((it, i) => `<div class="pc${it.rare ? ' hint' : ''}" data-i="${i}" style="--i:${i}"><div class="in"><img class="b" src="cards/_back.jpg?v=33"><img class="f" src="${CARD(it.id)}"></div><span>${cname(it.id)}</span></div>`).join('');
+  P.querySelectorAll('.pc').forEach(e => e.onclick = () => flipPick(e));
+  P.querySelector('[data-all]').style.display = ''; P.querySelector('[data-ok]').style.display = 'none';
+}
+function flipPick(e) {
+  const it = RV.items[+e.dataset.i];
+  if (e.classList.contains('open')) { modal(`<img src="${CARD(it.id)}" style="width:100%;border-radius:12px"><div class="row"><button class="gray" data-x>とじる</button></div>`, m => m.querySelector('[data-x]').onclick = closeModal); return; }
+  e.classList.add('open'); if (it.rare) { e.classList.add('rare'); toast('<img class="ic" src="icons/goldbolt.png" alt="">レアカードに化けた！ ' + cname(it.id)); }
+  if (++RV.open >= RV.items.length) donePick();
+}
+function donePick() { const P = $('#pick'); P.querySelector('[data-all]').style.display = 'none'; P.querySelector('[data-ok]').style.display = ''; const rr = RV.items.filter(x => x.rare).length; P.querySelector('.ph').innerHTML = `${RV.items.length}枚 ゲット！${rr ? ` <b style="color:var(--gold)">レア ${rr}枚</b>` : ''}`; }
+$('#pick [data-all]').onclick = () => { let d = 0; $('#pick').querySelectorAll('.pc:not(.open)').forEach(e => setTimeout(() => flipPick(e), (d++) * 120)); };
+$('#pick [data-ok]').onclick = () => { const rr = RV.items.some(x => x.rare); $('#pick').className = ''; RV = null; if (C) { C.rest = null; play(C, 'jump'); C.after = 'stroll'; } say(rr ? 'えっへん！' : 'かるくなった！また拾ってくるね'); };
+$('#collect').onclick = collect;
+// ---- メニュー ----
+function modal(html, init) { closeModal(); const m = document.createElement('div'); m.className = 'mo'; m.innerHTML = '<div class="box">' + html + '</div>'; m.onclick = e => { if (e.target === m) closeModal(); }; document.body.appendChild(m); init && init(m); return m; }
+function closeModal() { document.querySelectorAll('.mo').forEach(m => m.remove()); }
+const MENU = {
+  place() {
+    modal(`<h3>置き場所</h3><p>場所によって拾ってくるパーツ（カードの種類）が変わります。</p><div class="list">${Object.entries(PLACES).map(([k, P]) => `<div class="opt ${k === S.place ? 'on' : ''}" data-k="${k}"><div class="ic" style="background:${P.bg ? `url(bg/${bgOf(P)}.jpg) center/cover,` : ''}linear-gradient(${P.sky[0]},${P.floor[1]})"></div><div><b>${P.name}</b><small>${P.sub}<br>レア：${[...new Set(P.rare.map(r => r[0]))].slice(0, 4).map(cname).join('・')} など</small></div></div>`).join('')}</div><div class="row"><button class="gray" data-x>とじる</button></div>`, m => {
+      m.querySelector('[data-x]').onclick = closeModal;
+      m.querySelectorAll('[data-k]').forEach(e => e.onclick = () => { tick(false); S.place = e.dataset.k; save(); closeModal(); drawHUD(); say(PLACES[S.place].name + 'へ いってくる！'); if (C) { C.x = WD() * .5; C.y = FL0() + (FL1() - FL0()) * .75; C.tx = null; cam.ok = false; lastD = 0; camUpdate(0, true); C.act = 'stroll'; } });
+    });
+  },
+  equip() {
+    const draw_ = m => {
+      const c = cards(), own = Object.keys(c).filter(id => c[id] > 0 && (kind(id) === 'scrap' || kind(id) === 'junk') && !id.startsWith('sb_'));
+      m.querySelector('.box').innerHTML = `<h3><img class="ic" src="icons/windkey.png" alt="">プチ装備</h3><p>拾ったパーツを3つまで付けられます。外すとカード帳にもどります。</p>
+<div class="eqs">${[0, 1, 2].map(i => S.equip[i] ? `<div class="slot" data-u="${i}"><img src="${CARD(S.equip[i])}"></div>` : `<div class="slot">あき</div>`).join('')}</div>
+<div class="eff">${effects().list.length ? effects().list.map(esc).join('<br>') : 'まだ何も付けていない'}<br>チーム Lv${teamLv()}（レア ${teamLv() >= 6 ? '金銀漆黒まで' : teamLv() >= 3 ? 'ふつうのレアまで' : 'Lv3で解放'}）<br>集める速さ：1個 ${fmt(interval())}／ポケット ${bagMax()}／レア率 ${(rareRate() * 100).toFixed(0)}%</div>
+<p style="margin-top:10px">鉄＝金属系が出やすい／布＝布系／はぐるま＝速く／かぎたば・ファスナー＝ポケット＋3／金銀黒・パーツ一式＝レア率アップ</p>
+<div class="grid">${own.map(id => `<div class="cd" data-e="${id}"><img src="${CARD(id)}"><em>×${c[id]}</em></div>`).join('') || '<p>まだパーツを持っていない。回収してから来てね</p>'}</div><div class="row"><button class="gray" data-x>とじる</button></div>`;
+      m.querySelector('[data-x]').onclick = closeModal;
+      m.querySelectorAll('[data-u]').forEach(s => s.onclick = () => { tick(false); const id = S.equip.splice(+s.dataset.u, 1)[0]; const cc = cards(); cc[id] = (cc[id] || 0) + 1; saveCards(cc); save(); draw_(m); drawHUD(); });
+      m.querySelectorAll('[data-e]').forEach(s => s.onclick = () => { if (S.equip.length >= 3) { toast('3つまで。付けている所をタップすると外せる'); return; } tick(false); const id = s.dataset.e, cc = cards(); if (!cc[id]) return; cc[id]--; if (!cc[id]) delete cc[id]; saveCards(cc); S.equip.push(id); save(); draw_(m); drawHUD(); say(cname(id) + ' つけた！'); });
+    };
+    draw_(modal(''));
+  },
+  fuse() {
+    const c = cards(), commons = Object.keys(c).filter(id => !isRareCard(id) && c[id] > 0), n = commons.reduce((a, id) => a + c[id], 0);
+    modal(`<h3><img class="ic" src="icons/spring.png" alt="">ジャンク合成</h3><p>ふつうのカードを ${FUSE_N}枚 ぎゅっと圧縮すると、今の置き場所（${PLACES[S.place].name}）のレアカードが確定で1枚もらえます。多く持っているカードから使います。</p><div class="grid">${commons.sort((a, b) => c[b] - c[a]).map(id => `<div class="cd"><img src="${CARD(id)}"><em>×${c[id]}</em></div>`).join('')}</div><p>ふつうのカード：<b>${n}枚</b></p><div class="row"><button data-f ${n < FUSE_N ? 'disabled style="opacity:.4"' : ''}><img class="ic" src="icons/spring.png" alt="">${FUSE_N}枚を圧縮する</button><button class="gray" data-x>とじる</button></div>`, m => {
+      m.querySelector('[data-x]').onclick = closeModal;
+      m.querySelector('[data-f]').onclick = () => {
+        const cc = cards(); const order = Object.keys(cc).filter(id => !isRareCard(id) && cc[id] > 0).sort((a, b) => cc[b] - cc[a]);
+        if (order.reduce((a, id) => a + cc[id], 0) < FUSE_N) return; let k = FUSE_N;
+        while (k > 0) for (const id of order) if (k > 0 && cc[id] > 0) { cc[id]--; k--; if (!cc[id]) delete cc[id]; }
+        const id = pickW(PLACES[S.place].rare); cc[id] = (cc[id] || 0) + 1; saveCards(cc); S.seen[id] = 1; save(); closeModal(); drawHUD();
+        RV = { items: [{ id, rare: true }], i: -1, flipped: false }; $('#reveal').className = 'on'; nextCard();
+      };
+    });
+  },
+  book() {
+    const c = cards(), all = [...new Set(Object.values(PLACES).flatMap(P => [...P.common, ...P.rare].map(x => x[0])))], got = all.filter(id => S.seen[id]).length;
+    modal(`<h3><img class="ic" src="icons/card.png" alt="">カード帳 <small style="opacity:.7">${got}/${all.length}</small></h3><p>回収したカードは、この端末に保存されます。</p><div class="grid">${all.map(id => `<div class="cd ${S.seen[id] ? '' : 'no'}" data-z="${id}"><img src="${S.seen[id] ? CARD(id) : 'cards/_back.jpg' + V}">${c[id] ? `<em>×${c[id]}</em>` : ''}</div>`).join('')}</div><div class="row"><button class="gray" data-x>とじる</button></div>`, m => {
+      m.querySelector('[data-x]').onclick = closeModal;
+      m.querySelectorAll('[data-z]').forEach(e => e.onclick = () => { const id = e.dataset.z; if (!S.seen[id]) return; modal(`<img src="${CARD(id)}" style="width:100%;border-radius:12px"><div class="row"><button class="gray" data-b>もどる</button></div>`, m2 => m2.querySelector('[data-b]').onclick = () => MENU.book()); });
+    });
+  },
+  team() {
+    const L = CHARS.filter(d => canUse(d.tag)), nm = t => esc((CHARS.find(d => d.tag === t) || {}).label || t);
+    const draw_ = m => {
+      m.querySelector('.box').innerHTML = `<h3><img class="ic" src="icons/patch.png" alt="">なかま・レベル</h3><p>リーダー（${nm(S.plush)}）といっしょに <b>2体まで</b> 出かけられます。なかまが多いほど集めるのが速くなり、ポケットも増えます（なかまはポケットの半分）。拾うたびに出かけた子みんなが育ちます。<br>Lv3 でレア、Lv6 で金・銀・漆黒のレアが拾えるように。ポケットは Lv が1上がるごとに +2。</p>
+<div class="eff">チーム Lv${teamLv()}・ポケット ${bagMax()}・集める速さ 1個 ${fmt(interval())}</div>
+<div class="list">${L.map(d => { const t = d.tag, lead = t === S.plush, on = S.party.includes(t); return `<div class="opt ${lead || on ? 'on' : ''}" data-p="${t}" style="display:flex;align-items:center;gap:8px;text-align:left"><img src="${sitImg(t).src}" style="height:50px;width:50px;object-fit:contain"><div><b>${nm(t)}</b> ${lead ? '<small>リーダー</small>' : on ? '<small>なかま</small>' : ''}<br><small>${lvLine(t)}・ポケット ${pocketOf(t)}</small></div></div>`; }).join('')}</div>
+<div class="row"><button data-care><img class="ic" src="icons/goldbolt.png" alt="">おせわ</button><button class="gray" data-x>とじる</button></div>`;
+      m.querySelector('[data-x]').onclick = closeModal; m.querySelector('[data-care]').onclick = () => MENU.care(S.plush);
+      m.querySelectorAll('[data-p]').forEach(e => e.onclick = () => { const t = e.dataset.p; if (t === S.plush) { toast('リーダーは「ぬいぐるみ」でかえられます'); return; }
+        tick(false); const i = S.party.indexOf(t); if (i >= 0) S.party.splice(i, 1); else { S.party = S.party.filter(x => x !== S.plush && canUse(x)); if (S.party.length >= 2) { toast('なかまは2体まで。外したい子をタップしてね'); return; } S.party.push(t); }
+        save(); loadParty(); drawHUD(); draw_(m); });
+    };
+    draw_(modal(''));
+  },
+  // ---- おせわ（2026-12-19 ユーザー）：拾ったジャンクをあげて育てる。金・銀・黒のパーツで、とくべつな子はレア版に変身することも ----
+  care(t0) { tick(false); save(); MS_GO('care.html?p=' + ((typeof t0 === 'string' && t0) || S.plush)); return;
+    const nm = t => (CHARS.find(d => d.tag === t) || {}).label || t;
+    let L = CHARS.filter(d => canUse(d.tag)).map(d => d.tag); if (!L.length) return; let t = L.includes(t0) ? t0 : L.includes(S.plush) ? S.plush : L[0];
+    const draw_ = (m, msg) => { L = CHARS.filter(d => canUse(d.tag)).map(d => d.tag); if (!L.includes(t)) t = L[0];
+      const c = cards(), food = Object.keys(c).filter(id => c[id] > 0 && FOOD(id)).sort((a, b) => FOODXP(b) - FOODXP(a)), l = lvOf(t), x = S.lv[t] || 0, x0 = LV_XP[l - 1] || 0, x1 = LV_XP[l] || x0, ev = EVO[t];
+      const evTx = ev ? Object.entries(ev).map(([k, r]) => `${MATN[k]}のパーツ → ${esc(nm(r))}`).join('／') : '';
+      m.querySelector('.box').innerHTML = `<h3><img class="ic" src="icons/patch.png" alt="">おせわ</h3>
+<div style="display:flex;align-items:center;gap:10px"><button class="gray" data-pv>‹</button><img src="${sitImg(t).src}" style="height:96px;width:96px;object-fit:contain" class="${msg && msg.joy ? 'carejoy' : ''}"><div style="flex:1"><b>${esc(nm(t))}</b><br><small>${lvLine(t)}・ポケット ${pocketOf(t)}</small><div class="bar" style="height:8px;background:#0006;border-radius:6px;margin-top:4px;overflow:hidden"><i style="display:block;height:100%;width:${l >= LV_MAX ? 100 : Math.min(100, (x - x0) / Math.max(1, x1 - x0) * 100)}%;background:#ffd24a"></i></div></div><button class="gray" data-nx>›</button></div>
+${msg ? `<div class="eff" style="margin-top:8px">${msg.html}</div>` : ''}
+<p style="margin:8px 0 4px">拾ったジャンク（スクラップ・ジャンク・パーツ）をタップして あげると経験値。あげたカードは なくなります。${ev ? `<br><b style="color:#ffd24a">とくべつ：${evTx}</b>（Lv5 から、あげるたびに一定の確率で変身）` : ''}</p>
+<div class="grid">${food.map(id => `<div class="cd" data-f="${id}"><img src="${CARD(id)}"><em>×${c[id]}</em><small style="display:block;text-align:center;font-size:10px">+${FOODXP(id)}${ev && ev[MAT(id)] ? '・変身？' : ''}</small></div>`).join('') || '<p>あげられるジャンクがない。アドベンチャーで回収してから来てね</p>'}</div>
+<div class="row"><button class="gray" data-x>とじる</button></div>`;
+      m.querySelector('[data-x]').onclick = closeModal;
+      m.querySelector('[data-pv]').onclick = () => { t = L[(L.indexOf(t) - 1 + L.length) % L.length]; draw_(m); };
+      m.querySelector('[data-nx]').onclick = () => { t = L[(L.indexOf(t) + 1) % L.length]; draw_(m); };
+      m.querySelectorAll('[data-f]').forEach(e => e.onclick = () => { const id = e.dataset.f, cc = cards(); if (!cc[id]) return; cc[id]--; if (!cc[id]) delete cc[id]; saveCards(cc); tick(false);
+        const l0 = lvOf(t); S.lv[t] = (S.lv[t] || 0) + FOODXP(id); const l1 = lvOf(t); let html = `${esc(cname(id))}を あげた！ 経験値 +${FOODXP(id)}` + (l1 > l0 ? `<br><b>Lv${l1} になった！</b> ポケット ${pocketOf(t)}${LV_UNLOCK[l1] ? '・' + LV_UNLOCK[l1] : ''}` : '');
+        const k = MAT(id), r = EVO[t] && EVO[t][k];
+        if (r) { const p = l1 < 5 ? 0 : id.startsWith('parts_') ? .4 : Math.min(.3, .1 + .02 * (l1 - 5));
+          if (p === 0) html += `<br><small>${MATN[k]}のパーツに反応している…（Lv5 になると変身するかも）</small>`;
+          else if (Math.random() < p) { const from = t; evolveOwned(from, r); S.lv[r] = Math.max(S.lv[r] || 0, S.lv[from] || 0); if (S.plush === from) { S.plush = r; } S.party = S.party.map(x => x === from ? r : x); save(); t = r;
+            closeModal(); toast(`<img class="ic" src="icons/goldbolt.png" alt=""><b>${esc(nm(from))}</b> が <b>${esc(nm(r))}</b> に変身した！`); drawHUD(); loadPlush(S.plush).then(() => { if (C) play(C, 'joy'); say('ピカーン！'); }); return; }
+          else html += `<br><small>キラッ…と光ったけど、変身はしなかった（${Math.round(p * 100)}%）</small>`; }
+        save(); drawHUD(); if (C && t === S.plush) { play(C, 'joy'); C.after = 'stroll'; say('おいしい！', 1200); } draw_(m, { html, joy: 1 }); });
+    };
+    draw_(modal(''));
+  },
+  chara() {
+    modal(`<h3><img class="ic" src="icons/patch.png" alt="">ぬいぐるみ</h3><p>お留守番してガラクタを集めてくる子をえらぶ（持っている子だけ。ショップの箱で なかまが増えます）。</p><div class="list">${CHARS.filter(d => MS.owned()[d.tag]).map(d => `<div class="opt ${d.tag === S.plush ? 'on' : ''}" data-t="${d.tag}"><img src="battle/ch/${d.tag}.webp?v=1219c" style="height:54px;width:54px;object-fit:contain"><b>${esc(d.label)}</b></div>`).join('')}<div class="opt" data-shop><b>＋ ショップで なかまをふやす</b></div></div><div class="row"><button data-care2><img class="ic" src="icons/goldbolt.png" alt="">おせわ</button><button data-team><img class="ic" src="icons/patch.png" alt="">なかま・レベル</button><button class="gray" data-x>とじる</button></div>`, m => {
+      m.querySelector('[data-x]').onclick = closeModal;
+      m.querySelector('[data-team]').onclick = () => MENU.team(); m.querySelector('[data-care2]').onclick = () => MENU.care(S.plush);
+      if (m.querySelector('[data-sp]')) m.querySelector('[data-sp]').onclick = () => { tick(false); S.speed = { 1: 10, 10: 60, 60: 600, 600: 1 }[S.speed] || 1; save(); closeModal(); drawHUD(); toast('時間の速さ ×' + S.speed + '（テスト用）'); };
+      m.querySelector('[data-shop]').onclick = () => MS_GO('shop.html');
+      m.querySelectorAll('[data-t]').forEach(e => e.onclick = () => { tick(false); S.plush = e.dataset.t; save(); closeModal(); drawHUD(); loadPlush(S.plush).then(() => say('まかせて！')); });
+    });
+  },
+};
+document.querySelectorAll('#menu [data-m]').forEach(b => b.onclick = () => MENU[b.dataset.m]());
+$('#spd').onclick = () => MENU.chara(); $('#plName').onclick = () => MENU.team();
+// ---- アプリ版：持っている子だけ（?p=tag で えらんで来る） ----
+{ const OWN = MS.owned(), q = new URLSearchParams(MS_Q).get('p');
+  if (q && OWN[q] && q !== S.plush) { tick(false); S.plush = q; save(); }
+  if (!OWN[S.plush]) { const f = CHARS.find(d => OWN[d.tag]); if (f) { S.plush = f.tag; save(); } }
+  if (!OWN[S.plush]) { $('#load').style.display = 'none'; S.bag = []; drawHUD(); $('#bar').style.display = 'none';
+    modal(`<h3>まだ マグネスポアが いません</h3><p>アドベンチャーには、箱から出てきた マグネスポアが出かけます。ショップで箱をあけよう（最初の1箱は無料）。</p><div class="row"><button data-s>ショップへ</button><button class="gray" data-h>トップへ</button></div>`, m => { m.querySelector('[data-s]').onclick = () => MS_GO('shop.html'); m.querySelector('[data-h]').onclick = () => MS_GO('index.html'); m.onclick = null; });
+    requestAnimationFrame(loop); return; } }
+// ---- 起動：留守のあいだに拾ったぶん ----
+const got0 = tick(false); drawHUD();
+loadPlush(S.plush).then(() => {
+  if (got0.length) { const rr = got0.some(x => x.rare); toast(`おかえり！ 留守のあいだに <b>${got0.length}個</b> 拾ってきたよ${rr ? '<br><img class="ic" src="icons/goldbolt.png" alt="">なにか光るものもある…' : ''}`); if (rr) { play(C, 'joy'); C.after = 'stroll'; say('みてみて！', 2500); } }
+  else if (!S.total && !S.bag.length) toast('ぬいぐるみが勝手にガラクタを集めてきます。<br>ポケットがいっぱいになる前に回収しよう');
+}).catch(e => { $('#load').textContent = '読みこめませんでした'; console.error(e); });
+setInterval(() => { tick(true); drawHUD(); }, 1000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { const g2 = tick(false); if (g2.length) toast(`おかえり！ ${g2.length}個 拾ってきたよ`); drawHUD(); } else save(); });
+requestAnimationFrame(loop);
+window.__S = () => S; window.__C = () => C;
+})();
+</script>
+</body></html>
