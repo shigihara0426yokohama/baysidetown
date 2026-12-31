@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>診断コーナー｜BaySide Laboratory</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+/* 診断コーナーの入口。診断ごとの色（items の color）でカードを塗る。白地＋Dela Gothic One は各診断と同じ */
+:root{color-scheme:light;--bg:#fff;--ink:#17161b;--sub:#5f5e66;--line:#e6e5ec;--card:#f6f5f9}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Zen Kaku Gothic New",system-ui,sans-serif}
+body.open{overflow:hidden}
+.wrap{max-width:960px;margin:0 auto;padding:clamp(20px,4vw,44px) max(5vw,16px) 40px}
+.logo{display:inline-block;line-height:0}.logo img{height:38px;width:auto}
+h1{font-family:"Dela Gothic One",sans-serif;font-weight:400;font-size:clamp(34px,8vw,58px);line-height:1.1;margin:18px 0 8px}
+h1 span{background:linear-gradient(90deg,#6a4cdb,#178a95,#2fa84f,#f0a000,#e0452b);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{color:var(--sub);font-size:17px;margin:0 0 26px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:18px}
+.card{position:relative;display:flex;flex-direction:column;text-align:left;font:inherit;color:inherit;background:var(--card);border:0;border-radius:24px;overflow:hidden;cursor:pointer;padding:0;transition:transform .2s,box-shadow .2s}
+.card:hover{transform:translateY(-3px);box-shadow:0 14px 30px -18px rgba(0,0,0,.5)}
+.card:focus-visible{outline:3px solid var(--c);outline-offset:3px}
+.pic{aspect-ratio:16/10;background:radial-gradient(circle at 50% 62%,color-mix(in srgb,var(--c) 30%,#fff) 0,var(--c) 95%);display:flex;align-items:flex-end;justify-content:center;overflow:hidden}
+.pic img{width:100%;height:100%;object-fit:contain;object-position:50% 100%;display:block}
+.new{position:absolute;top:12px;left:12px;background:#fff;color:var(--c);font-family:"Dela Gothic One",sans-serif;font-size:14px;border-radius:999px;padding:2px 12px}
+.body{padding:16px 20px 20px;display:flex;flex-direction:column;gap:6px;flex:1}
+.ttl{font-family:"Dela Gothic One",sans-serif;font-size:24px;line-height:1.2}
+.sub{font-size:14px;font-weight:900;color:var(--c)}
+.desc{font-size:15px;color:var(--sub);margin:2px 0 6px}
+.meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;align-items:center}
+.meta i{font-style:normal;font-size:12px;font-weight:700;border:1.5px solid var(--line);border-radius:999px;padding:1px 10px;background:#fff}
+.go{margin-left:auto;font-weight:900;font-size:15px;background:var(--c);color:#fff;border-radius:999px;padding:6px 16px}
+.soon{border:2px dashed var(--line);border-radius:24px;display:flex;align-items:center;justify-content:center;min-height:200px;color:var(--sub);font-weight:700;text-align:center;padding:20px}
+.foot{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:44px;padding-top:18px;border-top:1px solid var(--line);font-size:13px;color:var(--sub)}.foot img{height:26px}
+/* 診断を開いたとき */
+#view{position:fixed;inset:0;z-index:100;background:#fff;display:none}
+#view.on{display:block}
+#view iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
+#back{position:absolute;left:12px;bottom:max(12px,env(safe-area-inset-bottom));z-index:2;font:inherit;font-weight:900;font-size:14px;min-height:40px;padding:0 16px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:rgba(23,22,27,.78);color:#fff;cursor:pointer;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#back:focus-visible{outline:3px solid #6a4cdb;outline-offset:2px}
+#load{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#fff;z-index:1;text-align:center;padding:20px}
+#load.on{display:flex}
+#load b{font-family:"Dela Gothic One",sans-serif;font-size:26px;font-weight:400}
+#load .lb{width:min(70%,280px);height:10px;border-radius:9px;background:var(--line);overflow:hidden}
+#load .lb i{display:block;height:100%;width:30%;background:var(--c,#17161b);animation:lb 1s ease-in-out infinite alternate}
+@keyframes lb{from{transform:translateX(-20%)}to{transform:translateX(250%)}}
+#load button{font:inherit;font-weight:900;min-height:46px;padding:0 22px;border-radius:999px;border:0;background:var(--ink);color:#fff;cursor:pointer}
+@media(prefers-reduced-motion:reduce){.card{transition:none}#load .lb i{animation:none;width:100%}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <a class="logo" href="https://www.baysidelaboratory.com/" target="_blank" rel="noopener"><img src="https://cdn.jsdelivr.net/gh/shigihara0426yokohama/baysidetown@main/shindan/p/logo.0380919458.webp" alt="BaySide Laboratory"></a>
+  <h1><span>診断コーナー</span></h1>
+  <p class="lead">気になる診断をえらんでください。どれも無料で、結果は診断書（PDF）にして保存できます。</p>
+  <div class="grid" id="grid"></div>
+  <footer class="foot"><img src="https://cdn.jsdelivr.net/gh/shigihara0426yokohama/baysidetown@main/shindan/p/logo.0380919458.webp" alt=""><span>© BaySide Laboratory</span></footer>
+</main>
+<div id="view" aria-hidden="true">
+  <div id="load"><b id="lt">よみこみ中</b><div class="lb"><i></i></div><div id="lm"></div></div>
+  <button id="back" type="button">← 診断一覧</button>
+</div>
+<script>
+(() => {
+/* 診断コーナーの入口（GitHub shindan/ から読み込み役が入れかえて表示する）
+   ・一覧は window.__SHINDAN.list（= shindan/latest.json の items）。診断を足すときは items.json に1件足して build.py。
+   ・カードをえらぶと、その診断のHTMLだけを GitHub から読み、全画面の iframe（srcdoc）で開く。端末の保存（localStorage）は今まで通り使える。
+   ・直接開く: Wix のページなら ?go=<id>（共通ページコードの bsReady.go で受けとる）、それ以外は #<id>。 */
+const S = Object.assign({ bases: ["https://raw.githubusercontent.com/shigihara0426yokohama/baysidetown/main/shindan/", "https://cdn.jsdelivr.net/gh/shigihara0426yokohama/baysidetown@main/shindan/"], list: null }, window.__SHINDAN || {});
+const $ = id => document.getElementById(id);
+const esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const LIST = (S.list || [{"id": "type16", "color": "#6a4cdb", "title": "16タイプ性格診断", "sub": "パートナー診断", "desc": "24の質問で4文字のタイプがわかる。扉の向こうから、マグネスポアやギンチヨたちがあなたのパートナーとして登場。", "time": "約3分", "tags": ["性格", "パートナー", "PDF診断書"], "isnew": true, "page": "p/type16.a3b333a207.html", "thumb": "p/type16.05f8124cf3.webp"}, {"id": "stefuri", "color": "#e0452b", "title": "ステ振り診断", "sub": "あなたのステータス", "desc": "知能犯・陽キャ・社畜・脳筋・陰キャ・自由人。あなたの能力値を6つに振り分けて、RPGのステータス画面で結果発表。", "time": "約2分", "tags": ["ネタ", "6角形グラフ", "PDF診断書"], "page": "p/stefuri.6286eb4723.html", "thumb": "p/stefuri.fcf5669421.webp"}]).filter(x => x && /^[\w-]+$/.test(x.id || ''));
+const url = (B, p) => /^https?:/.test(p) ? p : B + p;
+
+$('grid').innerHTML = LIST.map(x => `
+  <button class="card" type="button" data-id="${esc(x.id)}" style="--c:${esc(x.color || '#17161b')}">
+    <div class="pic">${x.thumb ? `<img src="${esc(url(S.bases[S.bases.length - 1] || '', x.thumb))}" alt="" loading="lazy" draggable="false">` : ''}</div>
+    ${x.isnew ? '<span class="new">NEW</span>' : ''}
+    <div class="body">
+      <div class="ttl">${esc(x.title)}</div>
+      ${x.sub ? `<div class="sub">${esc(x.sub)}</div>` : ''}
+      <p class="desc">${esc(x.desc)}</p>
+      <div class="meta">${x.time ? `<i>${esc(x.time)}</i>` : ''}${(x.tags || []).map(t => `<i>${esc(t)}</i>`).join('')}<span class="go">はじめる</span></div>
+    </div>
+  </button>`).join('') + '<div class="soon">新しい診断を<br>じゅんびしています</div>';
+$('grid').addEventListener('click', e => { const b = e.target.closest('.card'); if (b) open(b.dataset.id); });
+
+const cache = {};
+async function fetchPage(x) {
+  if (cache[x.id]) return cache[x.id];
+  let last;
+  for (const B of S.bases) {
+    const c = new AbortController(), t = setTimeout(() => c.abort(), 60000);
+    try { const r = await fetch(url(B, x.page), { signal: c.signal }); if (!r.ok) throw new Error(r.status); return (cache[x.id] = await r.text()); }
+    catch (e) { last = e; console.warn('[shindan]', B, e); } finally { clearTimeout(t); }
+  }
+  throw last || new Error('no base');
+}
+let cur = null, scrollY0 = 0;
+async function open(id) {
+  const x = LIST.find(v => v.id === id); if (!x) return;
+  cur = id; scrollY0 = scrollY;
+  const v = $('view'), L = $('load');
+  v.style.setProperty('--c', x.color || '#17161b');
+  $('lt').textContent = x.title; $('lm').textContent = 'よみこみ中…';
+  L.querySelector('button') && L.querySelector('button').remove();
+  L.classList.add('on'); v.classList.add('on'); v.setAttribute('aria-hidden', 'false'); document.body.classList.add('open');
+  const old = v.querySelector('iframe'); if (old) old.remove();
+  try {
+    const html = await fetchPage(x);
+    if (cur !== id) return;
+    const f = document.createElement('iframe');
+    f.title = x.title; f.setAttribute('allow', 'clipboard-write; fullscreen; web-share; autoplay');
+    f.srcdoc = html; v.insertBefore(f, $('back'));
+    f.onload = () => { L.classList.remove('on'); try { f.contentWindow.focus(); } catch (e) {} };
+  } catch (e) {
+    $('lm').textContent = '読みこめませんでした。通信を確かめて、もう一度おしてください。';
+    const b = document.createElement('button'); b.textContent = 'もう一度'; b.onclick = () => { delete cache[id]; open(id); }; L.appendChild(b);
+  }
+}
+function close() {
+  const was = cur; cur = null; const v = $('view'), f = v.querySelector('iframe'); if (f) f.remove();
+  v.classList.remove('on'); v.setAttribute('aria-hidden', 'true'); document.body.classList.remove('open');
+  scrollTo(0, scrollY0);
+  const b = document.querySelector(`.card[data-id="${was}"]`); if (b) b.focus({ preventScroll: true });
+}
+$('back').onclick = close;
+
+// 直接開く（#id、?d=id、Wix の ?go=id）
+(function direct() {
+  const own = (location.hash || '').slice(1) || new URLSearchParams(location.search).get('d') || S.go || '';
+  if (own && LIST.some(x => x.id === own)) { open(own); return; }
+  if (parent === window) return;
+  let done = false;
+  const on = e => { const d = e.data; if (!d || d.t !== 'bsReady' || done) return; done = true; removeEventListener('message', on); if (d.go && LIST.some(x => x.id === d.go)) open(d.go); };
+  addEventListener('message', on);
+  try { parent.postMessage({ t: 'bsHello' }, '*'); } catch (e) {}
+  setTimeout(() => { done = true; removeEventListener('message', on); }, 5000);
+})();
+})();
+</script>
+</body>
+</html>

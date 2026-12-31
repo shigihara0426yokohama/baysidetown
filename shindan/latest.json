@@ -1,0 +1,36 @@
+{
+ "portal": "p/portal.b3aa917bd0.html",
+ "items": [
+  {
+   "id": "type16",
+   "color": "#6a4cdb",
+   "title": "16タイプ性格診断",
+   "sub": "パートナー診断",
+   "desc": "24の質問で4文字のタイプがわかる。扉の向こうから、マグネスポアやギンチヨたちがあなたのパートナーとして登場。",
+   "time": "約3分",
+   "tags": [
+    "性格",
+    "パートナー",
+    "PDF診断書"
+   ],
+   "isnew": true,
+   "page": "p/type16.a3b333a207.html",
+   "thumb": "p/type16.05f8124cf3.webp"
+  },
+  {
+   "id": "stefuri",
+   "color": "#e0452b",
+   "title": "ステ振り診断",
+   "sub": "あなたのステータス",
+   "desc": "知能犯・陽キャ・社畜・脳筋・陰キャ・自由人。あなたの能力値を6つに振り分けて、RPGのステータス画面で結果発表。",
+   "time": "約2分",
+   "tags": [
+    "ネタ",
+    "6角形グラフ",
+    "PDF診断書"
+   ],
+   "page": "p/stefuri.6286eb4723.html",
+   "thumb": "p/stefuri.fcf5669421.webp"
+  }
+ ]
+}
