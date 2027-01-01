@@ -1,5 +1,5 @@
 {
- "portal": "p/portal.b3aa917bd0.html",
+ "portal": "p/portal.6c5b919644.html",
  "items": [
   {
    "id": "type16",
@@ -31,6 +31,21 @@
    ],
    "page": "p/stefuri.6286eb4723.html",
    "thumb": "p/stefuri.fcf5669421.webp"
+  },
+  {
+   "id": "tekishoku",
+   "color": "#3566d6",
+   "title": "適職タイプ診断",
+   "sub": "向いている仕事ランキング",
+   "desc": "2部構成の54問で、6つの興味タイプのバランスを分析。あなたと相性の良い職業をランキングで表示します。",
+   "time": "約6分",
+   "tags": [
+    "仕事",
+    "ランキング",
+    "取扱説明書"
+   ],
+   "page": "p/tekishoku.ad477962f5.html",
+   "thumb": "p/tekishoku.6b5b94f7c1.webp"
   }
  ]
 }
