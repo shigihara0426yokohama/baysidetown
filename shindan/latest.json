@@ -1,5 +1,5 @@
 {
- "portal": "p/portal.6c5b919644.html",
+ "portal": "p/portal.e28c974bf2.html",
  "items": [
   {
    "id": "type16",
@@ -14,7 +14,7 @@
     "PDF診断書"
    ],
    "isnew": true,
-   "page": "p/type16.a3b333a207.html",
+   "page": "p/type16.6c088386a8.html",
    "thumb": "p/type16.05f8124cf3.webp"
   },
   {
@@ -45,7 +45,7 @@
     "取扱説明書"
    ],
    "page": "p/tekishoku.ad477962f5.html",
-   "thumb": "p/tekishoku.6b5b94f7c1.webp"
+   "thumb": "p/tekishoku.f192e7e17f.webp"
   }
  ]
 }
